@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="src-tauri/icons/icon.png" alt="Mezkaa logo" width="128" height="128">
+</p>
+
 # Mezkaa
 
 Mezkaa turns approved tickets into reviewed pull requests, using AI coding engines that run unattended on your machine.
