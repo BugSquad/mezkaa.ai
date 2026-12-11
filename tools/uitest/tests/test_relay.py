@@ -534,5 +534,117 @@ class RequestFolderTests(unittest.TestCase):
         self.assertEqual(os.listdir(os.path.join(self.other, "req")), ["001.json.run"])
 
 
+class DemoFlavourRelayTests(unittest.TestCase):
+    """Task 9: screenshots under manual/images/, and the project from the relay's command line."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = os.path.realpath(self.tmp.name)
+        self.run = os.path.join(self.root, ".superpowers", "manual-demo", "run")
+        os.makedirs(self.run)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def shot(self, path, run_dir=None, manual_images=True):
+        return relay.handle(FakeDriver(), self.root, {"id": "1", "cmd": "shot", "args": {"path": path}},
+                            run_dir=run_dir, manual_images=manual_images)
+
+    def test_the_uitest_relay_cannot_write_manual_images(self):
+        r = self.shot("manual/images/x.png", run_dir=self.run, manual_images=False)
+        self.assertFalse(r["ok"])
+        self.assertFalse(os.path.exists(os.path.join(self.root, "manual")))
+
+    def test_the_demo_relay_may_write_manual_images(self):
+        r = self.shot("manual/images/x.png", run_dir=self.run, manual_images=True)
+        self.assertTrue(r["ok"], r)
+
+    def test_the_relay_flag_defaults_off(self):
+        self.assertFalse(relay.parse_args(["--run-dir", "r", "--port", "1", "--repo-root", "x"]).manual_images)
+        self.assertTrue(relay.parse_args(["--run-dir", "r", "--port", "1", "--repo-root", "x",
+                                          "--manual-images"]).manual_images)
+
+    def test_shot_under_manual_images_is_allowed(self):
+        r = self.shot("manual/images/07-runs-strip.png", run_dir=self.run)
+        self.assertTrue(r["ok"], r)
+        p = os.path.join(self.root, "manual", "images", "07-runs-strip.png")
+        self.assertEqual(r["value"], p)
+        with open(p, "rb") as f:
+            self.assertEqual(f.read(), b"png")
+        nested = os.path.join(self.root, "manual", "images", "sub", "a.png")
+        r = self.shot(nested)
+        self.assertTrue(r["ok"], r)
+        self.assertTrue(os.path.isfile(nested))
+
+    def test_shot_escaping_manual_images_is_refused(self):
+        r = self.shot("manual/images/../x.png", run_dir=self.run)
+        self.assertFalse(r["ok"])
+        self.assertFalse(os.path.exists(os.path.join(self.root, "manual", "x.png")))
+        images = os.path.join(self.root, "manual", "images")
+        os.makedirs(images)
+        outside = os.path.join(self.root, "outside")
+        os.makedirs(outside)
+        os.symlink(outside, os.path.join(images, "sub"))
+        r = self.shot("manual/images/sub/x.png", run_dir=self.run)
+        self.assertFalse(r["ok"])
+        self.assertEqual(os.listdir(outside), [])
+
+    def test_a_symlinked_manual_images_folder_is_refused(self):
+        outside = os.path.join(self.root, "outside")
+        os.makedirs(outside)
+        os.makedirs(os.path.join(self.root, "manual"))
+        os.symlink(outside, os.path.join(self.root, "manual", "images"))
+        r = self.shot("manual/images/x.png", run_dir=self.run)
+        self.assertFalse(r["ok"])
+        self.assertEqual(os.listdir(outside), [])
+
+    def test_add_project_uses_given_dir_and_name(self):
+        tidepool = os.path.join(self.root, "tidepool")
+        os.makedirs(tidepool)
+        d = FakeDriver()
+        sneaky = {"name": "Other", "components": [{"path": "/", "adopt": True}], "path": "/",
+                  "project_dir": "/", "project_name": "Other"}
+        r = relay.handle(d, self.root, {"id": "1", "cmd": "add-project", "args": sneaky}, run_dir=self.run,
+                         project_dir=tidepool, project_name="Tidepool")
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(d.calls, [("invoke", "create_project_group", {
+            "name": "Tidepool", "projectType": "coding",
+            "components": [{"path": tidepool, "adopt": True}],
+        })])
+        # through a request file, as the running relay gets it
+        d = FakeDriver()
+        put(self.run, "001.json", {"id": "001", "cmd": "add-project", "args": sneaky})
+        relay.serve_once(self.run, d, self.root, project_dir=tidepool, project_name="Tidepool")
+        self.assertTrue(get(self.run, "001")["ok"])
+        self.assertEqual(d.calls[0][2]["components"][0]["path"], tidepool)
+        self.assertEqual(d.calls[0][2]["name"], "Tidepool")
+
+    def test_a_given_project_dir_that_is_a_link_is_refused(self):
+        real = os.path.join(self.root, "real")
+        os.makedirs(real)
+        link = os.path.join(self.root, "tidepool")
+        os.symlink(real, link)
+        d = FakeDriver()
+        r = relay.handle(d, self.root, {"id": "1", "cmd": "add-project", "args": {}}, run_dir=self.run,
+                         project_dir=link, project_name="Tidepool")
+        self.assertEqual(r["error"], "refused: %s is not a real folder" % link)
+        self.assertEqual(d.calls, [])
+
+    def test_add_project_defaults_unchanged(self):
+        os.makedirs(os.path.join(self.run, "project"))
+        d = FakeDriver()
+        r = relay.handle(d, self.root, {"id": "1", "cmd": "add-project", "args": {}}, run_dir=self.run)
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(d.calls, [("invoke", "create_project_group", {
+            "name": "UI Test Project", "projectType": "coding",
+            "components": [{"path": os.path.join(self.run, "project"), "adopt": True}],
+        })])
+        a = relay.parse_args(["--run-dir", self.run, "--port", "4455", "--repo-root", self.root])
+        self.assertEqual((a.project_dir, a.project_name), (None, None))
+        a = relay.parse_args(["--run-dir", self.run, "--port", "4455", "--repo-root", self.root,
+                              "--project-dir", "/Users/Shared/tidepool", "--project-name", "Tidepool"])
+        self.assertEqual((a.project_dir, a.project_name), ("/Users/Shared/tidepool", "Tidepool"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,801 @@
+{
+  "window": {
+    "width": 1280,
+    "height": 832
+  },
+  "shots": [
+    {
+      "name": "01-install-first-launch.png",
+      "page": "01-install.md",
+      "steps": [],
+      "live": false,
+      "hand": false,
+      "note": "Chat screen right after a reload; sidebar with Settings visible."
+    },
+    {
+      "name": "01-install-machine-check.png",
+      "page": "01-install.md",
+      "steps": [
+        [
+          "tap",
+          "Settings"
+        ],
+        [
+          "scroll-to",
+          "Machine check"
+        ],
+        [
+          "tap",
+          "Run preflight check"
+        ],
+        [
+          "wait-for",
+          "found",
+          {
+            "timeout": 30
+          }
+        ],
+        [
+          "scroll-to",
+          "Rust (cargo)"
+        ]
+      ],
+      "live": false,
+      "hand": false,
+      "note": "Settings > General > Machine check after Run preflight check, scrolled so the tool rows fill the frame."
+    },
+    {
+      "name": "01-install-engine-sign-in.png",
+      "page": "01-install.md",
+      "steps": [
+        [
+          "tap",
+          "Settings"
+        ],
+        [
+          "scroll-to",
+          "Engine sign-in"
+        ]
+      ],
+      "live": false,
+      "hand": false,
+      "note": "Engine sign-in section, opened but not tested."
+    },
+    {
+      "name": "03-create-project-step1.png",
+      "page": "03-create-project.md",
+      "steps": [
+        [
+          "tap",
+          "New Project"
+        ]
+      ],
+      "live": false,
+      "hand": true,
+      "note": "By hand (the folder picker is native): click New Project, leave Project type on coding, type the name Tidepool in Project name, then shoot the dialog at Step 1 of 3."
+    },
+    {
+      "name": "03-create-project-step2.png",
+      "page": "03-create-project.md",
+      "steps": [
+        [
+          "tap",
+          "New Project"
+        ]
+      ],
+      "live": false,
+      "hand": true,
+      "note": "By hand: after step 1 click Next, click + Add component..., pick /Users/Shared/tidepool in the folder picker, then shoot Step 2 of 3 with the component's fields and suggested check commands showing."
+    },
+    {
+      "name": "03-create-project-step3.png",
+      "page": "03-create-project.md",
+      "steps": [
+        [
+          "tap",
+          "New Project"
+        ]
+      ],
+      "live": false,
+      "hand": true,
+      "note": "By hand: continue from step 2, click Next, and shoot Step 3 of 3 (the review) before clicking Create."
+    },
+    {
+      "name": "03-create-project-brief.png",
+      "page": "03-create-project.md",
+      "steps": [
+        [
+          "tap",
+          "Settings"
+        ]
+      ],
+      "live": true,
+      "hand": false,
+      "note": "Only while a brief is generating: with the Tidepool tab active, Settings > Tidepool > Generate brief, then shoot the Timeline Agents tab and the strip showing stage n of 3. Needs a signed-in engine (a real model call)."
+    },
+    {
+      "name": "03-create-project-components.png",
+      "page": "03-create-project.md",
+      "steps": [
+        [
+          "tap",
+          "Settings"
+        ],
+        [
+          "tap-css",
+          ".settings-screen-switch .settings-screen-seg:nth-of-type(2)"
+        ]
+      ],
+      "live": false,
+      "hand": false,
+      "note": "The project scope of Settings: Tidepool's component row with config and brief marks. Reaches the project through the plus menu because the driver cannot click project tabs; needs Tidepool to be a hidden tab."
+    },
+    {
+      "name": "04-settings-general-engine-roles.png",
+      "page": "04-settings-general.md",
+      "steps": [
+        [
+          "tap",
+          "Settings"
+        ],
+        [
+          "scroll-to",
+          "Engine roles"
+        ]
+      ],
+      "live": false,
+      "hand": false,
+      "note": "General scope, Engine roles section."
+    },
+    {
+      "name": "04-settings-general-limits.png",
+      "page": "04-settings-general.md",
+      "steps": [
+        [
+          "tap",
+          "Settings"
+        ],
+        [
+          "scroll-to",
+          "Limits"
+        ]
+      ],
+      "live": false,
+      "hand": false,
+      "note": "General scope, Limits section with the keep-awake check box."
+    },
+    {
+      "name": "04-settings-general-antigravity.png",
+      "page": "04-settings-general.md",
+      "steps": [
+        [
+          "tap",
+          "Settings"
+        ],
+        [
+          "scroll-to",
+          "Engine sign-in"
+        ]
+      ],
+      "live": false,
+      "hand": false,
+      "note": "after agy quota returns. Scrolled to the Engine sign-in heading above the Antigravity section, so the section sits low in the frame and the Design servers list (the shooter's own MCP servers) stays below it."
+    },
+    {
+      "name": "04-settings-general-design-servers.png",
+      "page": "04-settings-general.md",
+      "steps": [
+        [
+          "tap",
+          "Settings"
+        ],
+        [
+          "scroll-to",
+          "Design servers"
+        ]
+      ],
+      "live": false,
+      "hand": true,
+      "note": "By hand: General scope, Design servers section (Settings, scroll to Design servers). Black out every server name in the list before saving: the list is the machine's own MCP servers and connectors."
+    },
+    {
+      "name": "04-settings-general-telegram.png",
+      "page": "04-settings-general.md",
+      "steps": [
+        [
+          "tap",
+          "Settings"
+        ],
+        [
+          "scroll-to",
+          "Machine check"
+        ],
+        [
+          "tap",
+          "Run preflight check"
+        ],
+        [
+          "wait-for",
+          "found",
+          {
+            "timeout": 30
+          }
+        ]
+      ],
+      "live": false,
+      "hand": false,
+      "note": "Settings > General > Telegram whole at the top, Machine check below it. Reached through the Machine check steps so the Design servers list above (the shooter's own MCP servers) stays out of frame."
+    },
+    {
+      "name": "04-settings-general-integrations.png",
+      "page": "04-settings-general.md",
+      "steps": [
+        [
+          "tap",
+          "Settings"
+        ],
+        [
+          "scroll-to",
+          "Integrations"
+        ]
+      ],
+      "live": false,
+      "hand": false,
+      "note": "General scope, Integrations tiles."
+    },
+    {
+      "name": "04-settings-general-about.png",
+      "page": "04-settings-general.md",
+      "steps": [
+        [
+          "tap",
+          "Settings"
+        ],
+        [
+          "scroll-to",
+          "About"
+        ]
+      ],
+      "live": false,
+      "hand": false,
+      "note": "General scope, About block at the bottom."
+    },
+    {
+      "name": "05-settings-project-components.png",
+      "page": "05-settings-project.md",
+      "steps": [
+        [
+          "tap",
+          "Settings"
+        ],
+        [
+          "tap-css",
+          ".settings-screen-switch .settings-screen-seg:nth-of-type(2)"
+        ]
+      ],
+      "live": false,
+      "hand": false,
+      "note": "Project scope of Settings: the component list with marks and buttons. Reaches the project through the plus menu; needs Tidepool to be a hidden tab."
+    },
+    {
+      "name": "05-settings-project-config.png",
+      "page": "05-settings-project.md",
+      "steps": [
+        [
+          "tap",
+          "Settings"
+        ],
+        [
+          "tap-css",
+          ".settings-screen-switch .settings-screen-seg:nth-of-type(2)"
+        ],
+        [
+          "tap",
+          "Open config"
+        ]
+      ],
+      "live": false,
+      "hand": false,
+      "note": "A component's config page: the Project config section with Name and Path, and the Save config bar."
+    },
+    {
+      "name": "05-settings-project-checks.png",
+      "page": "05-settings-project.md",
+      "steps": [
+        [
+          "tap",
+          "Settings"
+        ],
+        [
+          "tap-css",
+          ".settings-screen-switch .settings-screen-seg:nth-of-type(2)"
+        ],
+        [
+          "tap",
+          "Open config"
+        ],
+        [
+          "scroll-to",
+          "Checks"
+        ]
+      ],
+      "live": false,
+      "hand": false,
+      "note": "The Checks section of a component's config, with its commands."
+    },
+    {
+      "name": "06-tickets-board-board.png",
+      "page": "06-tickets-board.md",
+      "steps": [
+        [
+          "tap",
+          "Board"
+        ]
+      ],
+      "live": false,
+      "hand": false,
+      "note": "Tidepool's Board with tickets in several columns. The restored demo state opens on Tidepool's tab."
+    },
+    {
+      "name": "06-tickets-board-new-story.png",
+      "page": "06-tickets-board.md",
+      "steps": [
+        [
+          "tap",
+          "Board"
+        ],
+        [
+          "tap",
+          "+ New Story"
+        ]
+      ],
+      "live": false,
+      "hand": false,
+      "note": "The New Story dialog with the Story ID filled in. Close it afterwards without creating a ticket."
+    },
+    {
+      "name": "06-tickets-board-details.png",
+      "page": "06-tickets-board.md",
+      "steps": [
+        [
+          "tap",
+          "Board"
+        ],
+        [
+          "tap-css",
+          ".kanban-card[data-card-key$=\"TIDE-21.md\"]"
+        ]
+      ],
+      "live": false,
+      "hand": false,
+      "note": "A ticket's panel at the right of the Board: TIDE-21 (Backlog), with its body, a dependency on TIDE-16 and one design link."
+    },
+    {
+      "name": "06-tickets-board-design-links.png",
+      "page": "06-tickets-board.md",
+      "steps": [
+        [
+          "tap",
+          "Board"
+        ],
+        [
+          "tap-css",
+          ".kanban-card[data-card-key$=\"TIDE-21.md\"]"
+        ],
+        [
+          "scroll-to",
+          "Sun times panel"
+        ]
+      ],
+      "live": false,
+      "hand": false,
+      "note": "The Design section of TIDE-21's panel with one design link already added (added in the demo run)."
+    },
+    {
+      "name": "06-tickets-board-guided-play.png",
+      "page": "06-tickets-board.md",
+      "steps": [
+        [
+          "tap",
+          "Board"
+        ],
+        [
+          "tap",
+          "☰"
+        ]
+      ],
+      "live": false,
+      "hand": false,
+      "note": "The Guided Play dialog as it opens, with the Ready tickets listed and none ticked. Needs a Ready ticket and one blocked ticket."
+    },
+    {
+      "name": "07-runs-picker.png",
+      "page": "07-runs.md",
+      "steps": [
+        [
+          "tap",
+          "Board"
+        ],
+        [
+          "tap",
+          "☰"
+        ],
+        [
+          "tap",
+          "Select all ready",
+          {
+            "contains": true
+          }
+        ]
+      ],
+      "live": false,
+      "hand": false,
+      "note": "Guided Play with every ready ticket ticked and the Play button showing the count."
+    },
+    {
+      "name": "07-runs-in-progress.png",
+      "page": "07-runs.md",
+      "steps": [
+        [
+          "tap",
+          "Board"
+        ]
+      ],
+      "live": true,
+      "hand": false,
+      "note": "Only while a run is going: the Board with cards in In progress showing their phrases (Claude coding, Codex reviewing). Needs a real run on Tidepool."
+    },
+    {
+      "name": "07-runs-strip.png",
+      "page": "07-runs.md",
+      "steps": [
+        [
+          "tap",
+          "Run details"
+        ]
+      ],
+      "live": true,
+      "hand": false,
+      "note": "Only while a run is going: the status strip with the run text, n needs you, the Stop button and the open Run details panel. Crop to the strip. Needs a real run on Tidepool."
+    },
+    {
+      "name": "07-runs-needs-you.png",
+      "page": "07-runs.md",
+      "steps": [
+        [
+          "tap",
+          "Open Notifications"
+        ]
+      ],
+      "live": false,
+      "hand": false,
+      "note": "Chat > Notifications with a parked Tidepool ticket under Needs you. The detail opens on the first Needs-you row by default (detailRow in notices.ts, used in App.tsx), so no tap on the row is needed when that ticket is the first need."
+    },
+    {
+      "name": "07-runs-answer.png",
+      "page": "07-runs.md",
+      "steps": [
+        [
+          "tap",
+          "Open Notifications"
+        ],
+        [
+          "scroll-to",
+          "Your answer"
+        ]
+      ],
+      "live": false,
+      "hand": false,
+      "note": "The Your answer block of the first Needs-you ticket (opened by default, no row tap needed): the note box and the Try again, Use ... instead and Allow once buttons. Needs a parked ticket that offers all three."
+    },
+    {
+      "name": "07-runs-timeline-events.png",
+      "page": "07-runs.md",
+      "steps": [
+        [
+          "tap",
+          "Timeline"
+        ],
+        [
+          "tap",
+          "Events"
+        ],
+        [
+          "tap-css",
+          "button.tl-link[title=\"Show only TIDE-20\"]"
+        ]
+      ],
+      "live": false,
+      "hand": false,
+      "note": "Timeline > Events of the last Tidepool run, narrowed to TIDE-20 by clicking its id on a line (the Ticket filter then reads TIDE-20): the Run, Show and Ticket filters and the ticket's dispatch, checks, review and PR lines. The unfiltered run shows a pre-flight line listing the shooter's own Claude plugins, which must stay out of the image."
+    },
+    {
+      "name": "07-runs-timeline-agents.png",
+      "page": "07-runs.md",
+      "steps": [
+        [
+          "tap",
+          "Timeline"
+        ],
+        [
+          "tap",
+          "Agents"
+        ]
+      ],
+      "live": true,
+      "hand": false,
+      "note": "Timeline > Agents with the Main Terminal and at least one agent cell. Needs a run since Mezkaa opened; the cells stay until closed."
+    },
+    {
+      "name": "07-runs-report.png",
+      "page": "07-runs.md",
+      "steps": [
+        [
+          "tap",
+          "Open Notifications"
+        ],
+        [
+          "tap",
+          "Open report"
+        ]
+      ],
+      "live": false,
+      "hand": false,
+      "note": "The Report window opened from Open report on the parked TIDE-19-P2 notice (the first Needs-you row, opened by default). The incident sits on an earlier run, which the Timeline's Run select would need."
+    },
+    {
+      "name": "08-pull-requests-list.png",
+      "page": "08-pull-requests.md",
+      "steps": [
+        [
+          "tap",
+          "Pull requests"
+        ]
+      ],
+      "live": false,
+      "hand": false,
+      "note": "Tidepool's Pull requests screen with two or three cards: one open PR with a merge-after line, one draft with a parked ticket and the Incomplete mark. Needs saved PR records for real open PRs on the public Tidepool repo; the test copy asks GitHub nothing, so states read 'not asked in the test copy' unless shot from a normal build."
+    },
+    {
+      "name": "08-pull-requests-feedback.png",
+      "page": "08-pull-requests.md",
+      "steps": [
+        [
+          "tap",
+          "Pull requests"
+        ],
+        [
+          "scroll-to",
+          "Send feedback"
+        ]
+      ],
+      "live": false,
+      "hand": false,
+      "note": "The Feedback block of one card with one typed point (ticked), one imported GitHub point (unticked) and a finished round above. Add the points by hand before shooting: typing and the screenshot picker are outside the driver."
+    },
+    {
+      "name": "08-pull-requests-github.png",
+      "page": "08-pull-requests.md",
+      "steps": [],
+      "live": false,
+      "hand": true,
+      "note": "By hand: open one Tidepool PR in a browser (the #number button on the card) and shoot the top of its page with Mezkaa's description (What changed, Why, How to test, Merge order) and, further down, the feedback round's summary comment. Crop out the browser's tabs and account menu."
+    },
+    {
+      "name": "09-roadmap-empty.png",
+      "page": "09-roadmap.md",
+      "steps": [
+        [
+          "tap",
+          "Roadmap"
+        ]
+      ],
+      "live": true,
+      "hand": false,
+      "note": "Live, not re-shot: the Roadmap screen before the first Generate (the direction box, the six lens ticks, Research rivals on the web and Generate roadmap). The demo snapshot has a roadmap, so take it before a demo run's first generation, or with Tidepool's .mezkaa/roadmap/ moved aside and the snapshot restored afterwards."
+    },
+    {
+      "name": "09-roadmap-generating.png",
+      "page": "09-roadmap.md",
+      "steps": [
+        [
+          "tap",
+          "Roadmap"
+        ]
+      ],
+      "live": true,
+      "hand": false,
+      "note": "Only while a generation runs: the stage blocks (Study, Understanding, Rival research, Features) with their rows and the Stop button. Needs a real generation on Tidepool (model calls)."
+    },
+    {
+      "name": "09-roadmap-understanding.png",
+      "page": "09-roadmap.md",
+      "steps": [
+        [
+          "tap",
+          "Roadmap"
+        ],
+        [
+          "tap",
+          "Understanding"
+        ]
+      ],
+      "live": false,
+      "hand": false,
+      "note": "The What Mezkaa understood page: the product, who it is for, the three lists and the questions. Opens by itself while a generation waits at its first stop; with a finished roadmap the Understanding button in the header opens it, as here."
+    },
+    {
+      "name": "09-roadmap-board.png",
+      "page": "09-roadmap.md",
+      "steps": [
+        [
+          "tap",
+          "Roadmap"
+        ]
+      ],
+      "live": false,
+      "hand": false,
+      "note": "The five-column board of a generated roadmap with rival chips and at least one Naqed disagrees mark. No card is selected when the screen opens."
+    },
+    {
+      "name": "09-roadmap-feature.png",
+      "page": "09-roadmap.md",
+      "steps": [
+        [
+          "tap",
+          "Roadmap"
+        ],
+        [
+          "tap-css",
+          ".rm-board .kanban-card"
+        ]
+      ],
+      "live": false,
+      "hand": false,
+      "note": "The side panel of the first card in Proposed (the first card in the DOM): buttons, What, Why, Evidence with a rival and Naqed's objection. Pick data where that first card has both; the card tap opens the panel, nothing is selected before it."
+    },
+    {
+      "name": "09-roadmap-drafts.png",
+      "page": "09-roadmap.md",
+      "steps": [
+        [
+          "tap",
+          "Roadmap"
+        ],
+        [
+          "tap-css",
+          ".rm-story"
+        ]
+      ],
+      "live": false,
+      "hand": false,
+      "note": "The board with a draft open in the panel (Draft n of m, Not on the Board yet, its sections and Design links). The first .rm-story is a draft only while Tickets written holds one; written drafts come before On the Board in the DOM. Needs a kept feature whose tickets were written."
+    },
+    {
+      "name": "10-chat-mohawer-welcome.png",
+      "page": "10-chat-mohawer.md",
+      "steps": [
+        [
+          "tap",
+          "📌 All"
+        ],
+        [
+          "tap",
+          "New chat",
+          {
+            "contains": true
+          }
+        ]
+      ],
+      "live": false,
+      "hand": false,
+      "note": "A new, empty General chat on the All tab: the welcome line and the three starter buttons, with the three $project shortcuts above the box."
+    },
+    {
+      "name": "10-chat-mohawer-answer.png",
+      "page": "10-chat-mohawer.md",
+      "steps": [
+        [
+          "tap",
+          "Chat"
+        ],
+        [
+          "tap",
+          "New chat",
+          {
+            "contains": true
+          }
+        ],
+        [
+          "tap",
+          "What's the status?"
+        ],
+        [
+          "wait-gone",
+          "Stop",
+          {
+            "timeout": 180
+          }
+        ]
+      ],
+      "live": true,
+      "hand": false,
+      "note": "Live, not re-shot: a project chat with Mohawer's answer to What's the status?. Re-shooting it makes a real model call; take it by hand in a demo run."
+    },
+    {
+      "name": "10-chat-mohawer-ticket-action.png",
+      "page": "10-chat-mohawer.md",
+      "steps": [
+        [
+          "tap",
+          "Chat"
+        ],
+        [
+          "tap",
+          "New chat",
+          {
+            "contains": true
+          }
+        ]
+      ],
+      "live": false,
+      "hand": true,
+      "note": "By hand: in Tidepool's project chat ask Mohawer to change one ticket (for example: add a line to TIDE-19-P2's acceptance criteria), wait for the reply, click Show changes on its card, then shoot the card with the diff open. The typing and the reply cannot be driven."
+    },
+    {
+      "name": "10-chat-mohawer-notifications.png",
+      "page": "10-chat-mohawer.md",
+      "steps": [
+        [
+          "tap",
+          "📌 All"
+        ],
+        [
+          "tap",
+          "Notifications",
+          {
+            "contains": true
+          }
+        ]
+      ],
+      "live": false,
+      "hand": false,
+      "note": "Chat > Notifications on the All tab with a Needs you group and an Earlier group, and Mark all read at the top. The detail opens on the first Needs-you row by itself."
+    },
+    {
+      "name": "10-chat-mohawer-idea-track.png",
+      "page": "10-chat-mohawer.md",
+      "steps": [
+        [
+          "tap",
+          "New chat",
+          {
+            "contains": true
+          }
+        ],
+        [
+          "tap",
+          "$project-start"
+        ],
+        [
+          "wait-for",
+          "Idea mode",
+          {
+            "timeout": 120
+          }
+        ]
+      ],
+      "live": true,
+      "hand": false,
+      "note": "Only during the demo run's idea session: a General chat in idea mode, the track of eleven stops under the head with a few stops settled, and Mohawer's welcome and first question. $project-start sends by itself; settling stops needs a real brainstorm, typed by hand before the shot."
+    },
+    {
+      "name": "10-chat-mohawer-save-card.png",
+      "page": "10-chat-mohawer.md",
+      "steps": [],
+      "live": false,
+      "hand": true,
+      "note": "By hand: finish an idea session on a small idea (type the answers, then $project-end), and shoot the Save this idea as a project card above the box before pressing Create. The test copy shows the card; the folder picker is native. Do not press Create a new folder."
+    }
+  ]
+}

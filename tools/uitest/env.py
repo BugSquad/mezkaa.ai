@@ -1,9 +1,19 @@
 """Builds, starts, stops and cleans up the Mezkaa UI test copy, and makes its test project.
 
-Usage, from anywhere: `python3 tools/uitest/env.py <sub>`, where <sub> is one of
+Usage, from anywhere: `python3 tools/uitest/env.py [--flavour uitest|demo] <sub>`, where <sub> is one of
 build, fixture, start, add-project, seed-comments, seed-roadmap <state>, stop, cleanup, state. Each step prints one
 line, `ok: <step>` or `FAILED: <step>: <why>`; the exit code is non-zero when a
 step failed.
+
+Flavours (`Flavour`, below): `uitest` (the default) is the UI test copy, as it always
+was. `demo` is the demo copy the manual's screenshots come from: the `webdriver`
+feature alone (real engine runs), identifier `com.bugsquad.mezkaa.demo`, its own
+build and run folders, the project `/Users/Shared/tidepool`. It offers only build,
+start, add-project, stop, cleanup and state, and it never deletes anything but
+its own request and answer files and state file: not its data folder, not its
+keychain entries, not the project, not its run folder (they hold the demo run).
+The two flavours find and stop only their own app (by binary path) and relay
+(by run folder).
 
 Sandbox: `build`, `fixture`, `start`, `stop` and `cleanup` must run OUTSIDE the
 Bash sandbox (`fixture` because the sandbox forbids `git init` inside the working
@@ -14,21 +24,25 @@ branches). `add-project` (which only writes request files for the relay), `seed-
 (which copies or removes one file inside the test project) and `state` run inside it.
 
 Safety: the test data folder to delete is the constant DATA_DIR. No function takes
-it from an argument or from the state file. Every effect on the system (run a
+it from an argument or from the state file; under the demo flavour nothing may be
+deleted (`safe_to_delete`). Every effect on the system (run a
 program, spawn, signal, probe, delete) is an injected function on `Effects`, so
 the unit tests fake them. Standard library only; never `shell=True`.
 """
 import argparse
+import dataclasses
 import fcntl
 import json
 import os
 import shutil
 import signal
 import socket
+import stat
 import subprocess
 import sys
 import time
 import urllib.request
+import uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -38,6 +52,8 @@ IDENTIFIER = "com.bugsquad.mezkaa.uitest"
 KEYCHAIN_SERVICE = "com.bugsquad.mezkaa.uitest"
 # The only folder this script ever deletes besides the run folder.
 DATA_DIR = os.path.expanduser("~/Library/Application Support/com.bugsquad.mezkaa.uitest")
+# The demo copy's data folder: never deleted (it holds the demo run).
+DEMO_DATA_DIR = os.path.expanduser("~/Library/Application Support/com.bugsquad.mezkaa.demo")
 PORT_FIRST, PORT_LAST = 4455, 4465
 PROJECT_NAME = "UI Test Project"  # the same as relay.PROJECT_NAME, which creates it (a test pins it)
 # The made-up PR that `seed-comments` gives the test project: its repository,
@@ -54,38 +70,101 @@ TEMPLATES_DIR = os.path.join(HERE, "templates")
 ROADMAP_STATES = ("empty", "stopped", "understanding", "roadmap", "running", "broken", "tickets", "on-board")
 READY_SECONDS, READY_PAUSE = 30.0, 0.5
 KEYCHAIN_ROUNDS = 50
+WINDOW_WIDTH, WINDOW_HEIGHT = 1280, 832
+ALL_SUBCOMMANDS = ("build", "fixture", "start", "add-project", "seed-comments", "seed-roadmap", "stop",
+                   "cleanup", "state")
 
 
-def default_run_dir(repo):
-    return os.path.join(repo, ".superpowers", "uitest", "run")
+@dataclasses.dataclass(frozen=True)
+class Flavour:
+    """What differs between the UI test copy and the demo copy. Paths in `target_dir`
+    and `run_dir` are relative to the repository; `project_dir` None means
+    `<run_dir>/project`."""
+    name: str
+    identifier: str
+    data_dir: str
+    features: str
+    target_dir: str
+    run_dir: str
+    title: str
+    clear_data_on_start: bool
+    project_dir: object  # str or None
+    project_name: str
+    subcommands: tuple
+
+    def project_path(self, run_dir):
+        return self.project_dir if self.project_dir is not None else os.path.join(run_dir, "project")
 
 
-def binary_path(repo):
-    return os.path.join(repo, "src-tauri", "target", "uitest", "debug", "mezkaa-app")
+UITEST = Flavour(
+    name="uitest", identifier=IDENTIFIER, data_dir=DATA_DIR, features="uitest",
+    target_dir="src-tauri/target/uitest", run_dir=".superpowers/uitest/run", title="Mezkaa — UI test",
+    clear_data_on_start=True, project_dir=None, project_name=PROJECT_NAME, subcommands=ALL_SUBCOMMANDS)
+DEMO = Flavour(
+    name="demo", identifier="com.bugsquad.mezkaa.demo", data_dir=DEMO_DATA_DIR, features="webdriver",
+    target_dir="src-tauri/target/demo", run_dir=".superpowers/manual-demo/run", title="Mezkaa",
+    clear_data_on_start=False, project_dir="/Users/Shared/tidepool", project_name="Tidepool",
+    subcommands=("build", "start", "add-project", "stop", "cleanup", "state"))
+FLAVOURS = {UITEST.name: UITEST, DEMO.name: DEMO}
 
 
-def build_config_json():
+def _in_repo(repo, rel):
+    return os.path.join(repo, *rel.split("/"))
+
+
+def default_run_dir(repo, flavour=UITEST):
+    return _in_repo(repo, flavour.run_dir)
+
+
+def binary_path(repo, flavour=UITEST):
+    return os.path.join(_in_repo(repo, flavour.target_dir), "debug", "mezkaa-app")
+
+
+def build_config_json(flavour=UITEST):
     return json.dumps(
         {
-            "identifier": IDENTIFIER,
-            "app": {"windows": [{"title": "Mezkaa — UI test", "width": 1280, "height": 832}]},
+            "identifier": flavour.identifier,
+            "app": {"windows": [{"title": flavour.title, "width": WINDOW_WIDTH, "height": WINDOW_HEIGHT}]},
         },
         ensure_ascii=False,
         separators=(",", ":"),
     )
 
 
-def build_command(repo):
+def build_command(repo, flavour=UITEST):
     """Returns (argument list, environment additions)."""
-    cmd = ["npx", "tauri", "build", "--debug", "--no-bundle", "--features", "uitest",
-           "--config", build_config_json()]
-    return cmd, {"CARGO_TARGET_DIR": os.path.join(repo, "src-tauri", "target", "uitest")}
+    cmd = ["npx", "tauri", "build", "--debug", "--no-bundle", "--features", flavour.features,
+           "--config", build_config_json(flavour)]
+    return cmd, {"CARGO_TARGET_DIR": _in_repo(repo, flavour.target_dir)}
 
 
 # ---------------------------------------------------------------- real effects
 
-def _open_log(log, mode="a"):
-    return open(log, mode) if log else None
+_DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+
+
+def open_no_follow(path, flags, mode=0o644):
+    """`os.open` of `path` that follows no link at the file itself or at its folder:
+    the folder is opened with O_NOFOLLOW and the file with O_NOFOLLOW relative to it.
+    Every file these scripts write in a run folder goes through here, because the
+    run folder sits in the repository, where a sandboxed process can plant a link,
+    and the scripts run outside the sandbox. (Links higher up the path are still
+    followed.) Raises OSError on a link."""
+    dfd = os.open(os.path.dirname(os.path.abspath(path)), _DIR_FLAGS)
+    try:
+        return os.open(os.path.basename(path), flags | os.O_NOFOLLOW, mode, dir_fd=dfd)
+    finally:
+        os.close(dfd)
+
+
+def _open_log(log, truncate=False):
+    """A log file for writing, never through a link; None without a log."""
+    if not log:
+        return None
+    if log == os.devnull:
+        return open(os.devnull, "w")
+    flags = os.O_WRONLY | os.O_CREAT | (os.O_TRUNC if truncate else os.O_APPEND)
+    return os.fdopen(open_no_follow(log, flags), "w" if truncate else "a")
 
 
 def make_real_run(repo):
@@ -108,7 +187,7 @@ def make_real_run(repo):
 
 
 def real_spawn(cmd, env, log):
-    f = open(log, "w")
+    f = _open_log(log, truncate=True)
     try:
         p = subprocess.Popen(cmd, env=env, stdin=subprocess.DEVNULL, stdout=f,
                              stderr=subprocess.STDOUT, start_new_session=True)
@@ -269,13 +348,16 @@ class Effects:
         self.find_test_relays = find_test_relays  # () -> [pid]; Effects.real binds it
 
     @staticmethod
-    def real(repo):
-        run_dir = default_run_dir(repo)
+    def real(repo, flavour=UITEST):
+        """The finders match this flavour's own relay (by its run folder) and app (by
+        its binary path) only, so one flavour never finds or stops the other's."""
+        run_dir = default_run_dir(repo, flavour)
+        binary = binary_path(repo, flavour)
         return Effects(run=make_real_run(repo),
                        find_test_relays=lambda: find_relays_in(
                            real_list_processes(), relay_script(repo), run_dir, os.getpid()),
                        find_test_apps=lambda: find_test_apps_in(
-                           real_list_processes(), binary_path(repo), os.getpid()))
+                           real_list_processes(), binary, os.getpid()))
 
 
 class Reporter:
@@ -292,11 +374,12 @@ class Reporter:
 
 
 class Ctx:
-    def __init__(self, repo, run_dir, fx, rep):
+    def __init__(self, repo, run_dir, fx, rep, flavour=UITEST):
         self.repo = repo
         self.run_dir = run_dir
         self.fx = fx
         self.rep = rep
+        self.flavour = flavour
         self.list_error = None
 
     def path(self, *parts):
@@ -322,11 +405,26 @@ def read_state(ctx):
 
 
 def write_state(ctx, state):
+    """Writes the state file through a fresh temp name (O_EXCL, no link followed) in
+    the run folder, opened without following a link, then renames it into place: a
+    link planted at `state.json` is replaced, never written through."""
     os.makedirs(ctx.run_dir, exist_ok=True)
-    tmp = ctx.path("state.json.tmp")
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(state, f)
-    os.replace(tmp, ctx.path("state.json"))
+    dfd = os.open(ctx.run_dir, _DIR_FLAGS)
+    try:
+        tmp = "state.json.%s.tmp" % uuid.uuid4().hex
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644, dir_fd=dfd)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump(state, f)
+            os.replace(tmp, "state.json", src_dir_fd=dfd, dst_dir_fd=dfd)
+        except BaseException:
+            try:
+                os.remove(tmp, dir_fd=dfd)
+            except OSError:
+                pass
+            raise
+    finally:
+        os.close(dfd)
 
 
 def remove_state(ctx):
@@ -344,7 +442,7 @@ def _pid(state, key):
 # ------------------------------------------------------------------ commands
 
 def cmd_build(ctx):
-    cmd, extra = build_command(ctx.repo)
+    cmd, extra = build_command(ctx.repo, ctx.flavour)
     env = ctx.base_env()
     env.update(extra)
     os.makedirs(ctx.run_dir, exist_ok=True)
@@ -353,7 +451,7 @@ def cmd_build(ctx):
         ctx.rep.fail("build", "tauri build exited %s; see %s" % (code, ctx.path("build.log")))
         return
     ctx.rep.ok("build")
-    binary = binary_path(ctx.repo)
+    binary = binary_path(ctx.repo, ctx.flavour)
     if os.path.isfile(binary):
         ctx.rep.ok("binary %s" % binary)
     else:
@@ -395,7 +493,7 @@ def _is_ours(ctx, pid, label):
     May raise when `ps` fails; callers fail closed."""
     cmd = ctx.fx.command_of(pid) or ""
     if label == "app":
-        return matches_binary(cmd, binary_path(ctx.repo))
+        return matches_binary(cmd, binary_path(ctx.repo, ctx.flavour))
     args = cmd.split(" ")
     if not any(a == "relay.py" or a.endswith("/relay.py") for a in args):
         return False
@@ -501,7 +599,11 @@ def cmd_stop(ctx):
 
 def safe_to_delete(ctx, path):
     """Equality with the only paths this script deletes: the data folder constant,
-    the run folder of this repo, and its project copy."""
+    the run folder of this repo, and its project copy. Under a flavour whose data
+    is kept (the demo copy) nothing may be deleted: its data folder, project and
+    run folder hold the demo run."""
+    if not ctx.flavour.clear_data_on_start:
+        return False
     run = os.path.normpath(default_run_dir(ctx.repo))
     allowed = {os.path.normpath(DATA_DIR), run, os.path.join(run, "project")}
     return os.path.normpath(path) in allowed
@@ -520,10 +622,46 @@ def _rm(ctx, step, path):
         return False
 
 
+def _clear_requests(ctx):
+    """Removes the files in `<run>/req` and `<run>/res` (stale requests and answers).
+    Never follows a link: the run folder, `req/` and `res/` are opened without
+    following one (a link there is left alone), and a link inside is removed as a
+    link. Folders inside are left. Returns None, or why something was left."""
+    try:
+        run_fd = os.open(ctx.run_dir, _DIR_FLAGS)
+    except FileNotFoundError:
+        return None
+    except OSError as e:
+        return "the run folder is a link or cannot be opened (%s)" % e.strerror
+    problems = []
+    try:
+        for sub in ("req", "res"):
+            try:
+                fd = os.open(sub, _DIR_FLAGS, dir_fd=run_fd)
+            except FileNotFoundError:
+                continue
+            except OSError as e:
+                problems.append("%s/ is a link or cannot be opened (%s)" % (sub, e.strerror))
+                continue
+            try:
+                for name in os.listdir(fd):
+                    try:
+                        if stat.S_ISDIR(os.stat(name, dir_fd=fd, follow_symlinks=False).st_mode):
+                            continue
+                        os.remove(name, dir_fd=fd)
+                    except OSError:
+                        pass
+            finally:
+                os.close(fd)
+    finally:
+        os.close(run_fd)
+    return "; ".join(problems) or None
+
+
 def _take_lock(ctx):
     """Non-blocking exclusive lock on R/start.lock. Returns fd, or None when held.
     Raises OSError when the lock file cannot be opened."""
-    fd = os.open(ctx.path("start.lock"), os.O_CREAT | os.O_RDWR, 0o600)
+    fd = open_no_follow(ctx.path("start.lock"), os.O_CREAT | os.O_RDWR, 0o600)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
@@ -533,6 +671,9 @@ def _take_lock(ctx):
 
 
 def cmd_cleanup(ctx):
+    """The test copy: stop, then delete its data folder, keychain entries and run
+    folder. The demo copy: stop, then clear requests, answers and the state file
+    only (`_cleanup_kept_locked`)."""
     fd = None
     if os.path.isdir(ctx.run_dir):  # a missing run folder means no lock to take
         try:
@@ -544,10 +685,34 @@ def cmd_cleanup(ctx):
             ctx.rep.fail("cleanup", "a start is running")
             return
     try:
-        _cleanup_locked(ctx)
+        if ctx.flavour.clear_data_on_start:
+            _cleanup_locked(ctx)
+        else:
+            _cleanup_kept_locked(ctx)
     finally:
         if fd is not None:
             os.close(fd)
+
+
+def _cleanup_kept_locked(ctx):
+    """The demo copy's cleanup: stops its app and relay, then clears `req/`, `res/` and
+    the state file. Deletes no folder and no keychain entry: the data folder, the
+    keychain, the project and the run folder hold the demo run."""
+    try:
+        stopped = cmd_stop(ctx)
+    except Exception as e:
+        ctx.rep.fail("stop", "%s: %s" % (type(e).__name__, e))
+        stopped = False
+    if not stopped:
+        ctx.rep.fail("clear requests and answers", ctx.list_error or "the app is still running")
+        return
+    why = _clear_requests(ctx)
+    if why:
+        ctx.rep.fail("clear requests and answers", why)
+        return
+    ctx.rep.ok("clear requests and answers")
+    remove_state(ctx)
+    ctx.rep.ok("data folder and project kept")
 
 
 def _cleanup_locked(ctx):
@@ -581,7 +746,7 @@ def _cleanup_locked(ctx):
 def cmd_start(ctx):
     try:
         os.makedirs(ctx.run_dir, exist_ok=True)
-        fd = os.open(ctx.path("start.lock"), os.O_CREAT | os.O_RDWR, 0o600)
+        fd = open_no_follow(ctx.path("start.lock"), os.O_CREAT | os.O_RDWR, 0o600)
     except OSError as e:
         ctx.rep.fail("start", "cannot open the lock file: %s" % e)
         return
@@ -611,7 +776,7 @@ def _start_locked(ctx):
         if ours:
             rep.fail("start", "the state file names a live %s (pid %d); run stop first" % (label, pid))
             return
-    binary = binary_path(ctx.repo)
+    binary = binary_path(ctx.repo, ctx.flavour)
     if not os.path.isfile(binary):
         rep.fail("binary", "%s does not exist; run `env.py build` first" % binary)
         return
@@ -631,17 +796,15 @@ def _start_locked(ctx):
     if relays:
         rep.fail("start", "a relay is already running (pid %d); run cleanup" % relays[0])
         return
-    # No clean slate assumed: leftover data folder, stale requests and answers.
-    if not _rm(ctx, "clear test data folder", DATA_DIR):
+    # No clean slate assumed: stale requests and answers, leftover data folder.
+    # A link at req/ or res/ stops the start before anything is deleted or launched.
+    why = _clear_requests(ctx)
+    if why:
+        rep.fail("clear requests and answers", why)
         return
-    for sub in ("req", "res"):
-        d = ctx.path(sub)
-        if os.path.isdir(d):
-            for name in os.listdir(d):
-                try:
-                    os.remove(os.path.join(d, name))
-                except OSError:
-                    pass
+    # The demo copy keeps its data folder: it holds the demo run.
+    if ctx.flavour.clear_data_on_start and not _rm(ctx, "clear test data folder", DATA_DIR):
+        return
     remove_state(ctx)
     os.makedirs(ctx.run_dir, exist_ok=True)
 
@@ -679,7 +842,11 @@ def _start_locked(ctx):
     rep.ok("app ready")
 
     relay_cmd = [sys.executable, relay_script(ctx.repo), "--run-dir", ctx.run_dir,
-                 "--port", str(port), "--repo-root", ctx.repo]
+                 "--port", str(port), "--repo-root", ctx.repo,
+                 "--project-dir", os.path.abspath(ctx.flavour.project_path(ctx.run_dir)),
+                 "--project-name", ctx.flavour.project_name]
+    if ctx.flavour.name == DEMO.name:
+        relay_cmd.append("--manual-images")  # only the demo relay may write manual/images/
     try:
         relay_pid = fx.spawn(relay_cmd, ctx.base_env(), ctx.path("relay.log"))
     except Exception as e:
@@ -694,16 +861,20 @@ def _start_locked(ctx):
 
 
 def cmd_add_project(ctx):
-    project = os.path.abspath(ctx.path("project"))
+    fl = ctx.flavour
+    project = os.path.abspath(fl.project_path(ctx.run_dir))
     if not os.path.isdir(project):
-        ctx.rep.fail("project", "%s does not exist; run `env.py fixture` first" % project)
+        hint = "run `env.py fixture` first" if fl.project_dir is None else "make it first"
+        ctx.rep.fail("project", "%s does not exist; %s" % (project, hint))
         return
-    ui = os.path.join(HERE, "ui.py")
+    ui = [sys.executable, os.path.join(HERE, "ui.py")]
+    if fl is not UITEST:  # ui.py's default run folder is the test copy's
+        ui += ["--run-dir", ctx.run_dir]
     env = ctx.base_env()
-    steps = [  # the relay builds the project payload itself, from its own run folder
-        ("create project group", [sys.executable, ui, "add-project"]),
-        ("reload", [sys.executable, ui, "reload"]),
-        ("project listed", [sys.executable, ui, "wait-for", PROJECT_NAME]),
+    steps = [  # the relay builds the project payload itself, from its own command line
+        ("create project group", ui + ["add-project"]),
+        ("reload", ui + ["reload"]),
+        ("project listed", ui + ["wait-for", fl.project_name]),
     ]
     for name, cmd in steps:
         code = ctx.fx.run(cmd, env, None)
@@ -864,14 +1035,20 @@ def cmd_state(ctx, out):
 
 
 def main(argv=None, fx=None, repo=None, run_dir=None, out=None):
-    p = argparse.ArgumentParser(prog="env.py", description="UI test copy: build, start, stop, clean up.")
-    p.add_argument("sub", choices=["build", "fixture", "start", "add-project", "seed-comments", "seed-roadmap", "stop", "cleanup", "state"])
+    p = argparse.ArgumentParser(prog="env.py", description="UI test copy and demo copy: build, start, stop, clean up.")
+    p.add_argument("--flavour", choices=sorted(FLAVOURS), default=UITEST.name,
+                   help="uitest (default): the UI test copy; demo: the manual's demo copy")
+    p.add_argument("sub", choices=list(ALL_SUBCOMMANDS))
     p.add_argument("state", nargs="?", help="for seed-roadmap: %s" % ", ".join(ROADMAP_STATES))
     a = p.parse_args(argv)
+    flavour = FLAVOURS[a.flavour]
     repo = repo or REPO_ROOT
-    run_dir = run_dir or default_run_dir(repo)
+    run_dir = run_dir or default_run_dir(repo, flavour)
     rep = Reporter(out)
-    ctx = Ctx(repo, run_dir, fx or Effects.real(repo), rep)
+    if a.sub not in flavour.subcommands:
+        rep.fail(a.sub, "not offered by the %s flavour (it offers: %s)" % (flavour.name, ", ".join(flavour.subcommands)))
+        return 1
+    ctx = Ctx(repo, run_dir, fx or Effects.real(repo, flavour), rep, flavour)
     if a.sub == "state":
         cmd_state(ctx, rep.out)
         return 0

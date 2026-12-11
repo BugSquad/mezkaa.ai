@@ -1,103 +1,87 @@
 # Mezkaa
 
-Mezkaa is a desktop app that runs AI coding engines unattended. It takes
-approved tickets and turns them into reviewed code on per-feature branches,
-delivered as pull requests. The engines are Claude Code, Codex CLI and
-Antigravity CLI.
+Mezkaa turns approved tickets into reviewed pull requests, using AI coding engines that run unattended on your machine.
 
-Mezkaa does the deterministic work itself: it creates the branches and
-worktrees, runs your build and test commands, decides when a ticket is done,
-and does every push and PR. The engines only write and review code. An
-AI Orchestrator plans which tickets run and which engine takes each role.
+![Mezkaa working through a project's tickets](manual/images/07-runs-in-progress.png)
 
-It is a Tauri 2 app: a Rust core in `src-tauri/` and a React 19 + TypeScript
-UI in `src/`.
+## What it does
 
-## What is in the app
+Mezkaa is a desktop app. It takes the tickets you approve and runs AI coding engines on them: Claude Code, Codex CLI and Antigravity CLI.
+Mezkaa does the deterministic work itself. It creates the branches and worktrees, runs your build and test commands, decides when a ticket is done, and does every push and pull request.
+The engines only write and review code. An AI [Orchestrator](manual/02-concepts.md#roles) plans which tickets run and which engine takes each role.
+You approve the tickets first, and you test the pull requests at the end.
 
-- **Board.** Tickets as Markdown files in each project's `.mezkaa/` folder,
-  or imported once from Trello. You approve tickets here and start runs.
-- **Roadmap.** Generates a roadmap for an existing project, with rival
-  research, and writes feature tickets that you approve onto the Board.
-- **Chat with Mohawer.** A read-only assistant that knows the project's
-  state. It can move, create and edit tickets, each change shown and
-  undoable, and it can turn an idea into a new project.
-- **Pull requests.** Each feature's PR with its description, merge order and
-  review feedback, which you can send back as a new round of work.
-- **Telegram alerts.** Optional. Tells your phone what needs you and lets you
-  answer a parked ticket or start a stopped run again.
+## A tour
 
-## Prerequisites
+### Chat
 
-- [Rust](https://rustup.rs) (stable) and, on macOS, the Xcode Command Line
-  Tools.
-- Node.js 18+ and npm.
-- `git` and the GitHub CLI `gh`, signed in, for pull requests.
-- At least one engine CLI, signed in: `claude`, `codex` or `agy`. With more
-  than one, the reviewing engine differs from the authoring one.
-- A Telegram bot is optional, and only for alerts.
+![Mohawer answering a question about the project](manual/images/10-chat-mohawer-answer.png)
 
-The in-app pre-flight check in Settings reports which tools it finds.
+Ask [Mohawer](manual/02-concepts.md#roles), a read-only assistant, about your project. It can move, create and edit tickets, each change shown and undoable, and it can turn an idea into a new project.
 
-## Develop
+### Board
+
+![The Board with its columns of tickets](manual/images/06-tickets-board-board.png)
+
+Tickets are Markdown files in each project's `.mezkaa/` folder, or imported once from Trello. You approve them here and start runs.
+
+### Roadmap
+
+![The Roadmap board with proposed features](manual/images/09-roadmap-board.png)
+
+Mezkaa proposes features for an existing project, with rival research, and writes their tickets. You approve what goes onto the Board.
+
+### Timeline
+
+![The Timeline listing the events of a run](manual/images/07-runs-timeline-events.png)
+
+Follow each run as it happens. Every step, review and park is a row, and what needs you is marked.
+
+### Pull requests
+
+![The Pull requests list](manual/images/08-pull-requests-list.png)
+
+Each feature arrives as a pull request with a description and a merge order. You can send review feedback back as a new round of work.
+
+## Quick start
+
+You need:
+
+- Rust (stable) and, on macOS, the Xcode Command Line Tools.
+- Node.js 18 or newer and npm.
+- `git`.
+- The GitHub CLI `gh`, signed in.
+- At least one engine CLI, signed in: `claude`, `codex` or `agy`.
+
+Then, from a clone of this repository:
 
 ```sh
 npm install
-npm run tauri dev      # Rust core + Vite, hot reload
+npm run tauri dev
 ```
 
-The first run compiles the Rust crates and takes a few minutes.
+The first run compiles the Rust crates and takes a few minutes. The steps in full are in [Install](manual/01-install.md).
 
-On macOS, `.cargo/config.toml` runs `tools/dev-sign/run.sh`, which signs the
-dev app with a local self-signed "Mezkaa Dev" code-signing certificate if
-present, so Keychain "Always Allow" survives rebuilds. Without it the app
-still starts unsigned. Set `MEZKAA_DEV_SIGN_IDENTITY` to use another name.
+## Read the manual
 
-## Test
+1. [Install](manual/01-install.md)
+2. [Concepts](manual/02-concepts.md)
+3. [Create a project](manual/03-create-project.md)
+4. [Settings — General](manual/04-settings-general.md)
+5. [Settings — Project](manual/05-settings-project.md)
+6. [Tickets and the Board](manual/06-tickets-board.md)
+7. [Runs](manual/07-runs.md)
+8. [Pull requests](manual/08-pull-requests.md)
+9. [Roadmap](manual/09-roadmap.md)
+10. [Chat with Mohawer](manual/10-chat-mohawer.md)
+11. [Telegram](manual/11-telegram.md)
+12. [Troubleshooting](manual/12-troubleshooting.md)
 
-All four must pass:
+## Contributing
 
-```sh
-cargo test --manifest-path src-tauri/Cargo.toml
-npm test                                            # Vitest
-npm run build                                       # typecheck + Vite build
-python3 -m unittest discover -s tools/uitest/tests  # UI-test script tests
-```
-
-`cargo check --manifest-path src-tauri/Cargo.toml` is a faster type-check.
-
-## Build
-
-```sh
-npm run tauri build    # local unsigned bundle in src-tauri/target/release/bundle
-```
-
-## Notes
-
-- `time` is pinned to `0.3.51` in `Cargo.lock`: Tauri 2.11's `cookie 0.18.1`
-  does not compile against `time 0.3.52`. Do not run a blanket `cargo update`;
-  update specific crates one at a time.
-- If `@tauri-apps/cli` fails with "Cannot find native binding" or
-  `ERR_DLOPEN_FAILED`, the native binary is corrupt. Run
-  `rm -rf node_modules package-lock.json && npm install`.
-- An app launched outside a terminal may not inherit your shell's PATH. Mezkaa
-  probes a login shell for it; if a tool reads as missing, check PATH first.
-
-## Project layout
-
-```
-src/                React UI: shell, Board, Roadmap, Chat, Pull requests,
-                    Notifications, Timeline, Settings
-src-tauri/          Rust core
-  src/              commands (lib.rs), run engine, build pipeline, delivery,
-                    roadmap, chat, Telegram, state (config, SQLite, keychain)
-  prompts/          prompt texts for the Orchestrator, roadmap and Mohawer
-  templates/        the ticket template
-tools/              dev signing and the UI-test scripts
-```
-
-Per project, each component keeps a `.mezkaa/` folder with its config,
-tickets, features and worktrees.
+Open pull requests against `main`, with tests for what you change.
+Run the green bar before you open one: the five commands are listed in the contributing guide.
+You sign a contributor license agreement once. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

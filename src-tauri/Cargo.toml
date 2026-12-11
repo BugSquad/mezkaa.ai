@@ -31,12 +31,18 @@ ureq = { version = "2", features = ["json"] }
 keyring = "2"
 roxmltree = "0.20"
 tauri-plugin-notification = "~2.4"
-# The UI test copy's driver (`/verify-ui`); only the `uitest` feature turns it on.
+# The embedded WebDriver driver of the UI test copy (`/verify-ui`) and the demo
+# copy (screenshots); only the `webdriver` feature turns it on.
 tauri-plugin-webdriver = { version = "=0.2.3", optional = true }
 
 [features]
-# The UI test copy (spec 2026-11-20-verify-ui-design.md §6.6). Debug builds only.
-uitest = ["dep:tauri-plugin-webdriver"]
+# The driver alone: the demo copy, a debug build that runs only under an
+# identifier ending in `.demo`, with its own keychain name; it refuses nothing.
+# Debug builds only (`uitest.rs`).
+webdriver = ["dep:tauri-plugin-webdriver"]
+# The UI test copy (spec 2026-11-20-verify-ui-design.md §6.6): the driver plus
+# every refusal and seed, under an identifier ending in `.uitest`. Debug builds only.
+uitest = ["webdriver"]
 
 # Unix-only: killpg() for force-stopping an engine's whole process group.
 [target.'cfg(unix)'.dependencies]

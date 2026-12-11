@@ -12,23 +12,68 @@
 //! the project's own roadmap store folder (and nowhere else), and the seeded
 //! design servers (`seeded_design_servers`), which `apply_design_servers_seed`
 //! writes into the test copy's own `mezkaa.db` when nothing is stored there.
+//!
+//! The demo copy is the `webdriver` feature alone (`uitest` implies it): the
+//! same driver, debug-only fence and own keychain name, run only under a `.demo`
+//! identifier, but none of the refusals or seeds, which read `uitest` only.
+
+#[cfg(all(feature = "webdriver", not(debug_assertions)))]
+compile_error!("the `webdriver` feature (the UI test copy and the demo copy) is for debug builds only");
 
 #[cfg(all(feature = "uitest", not(debug_assertions)))]
 compile_error!("the `uitest` feature is for debug builds only");
 
-/// "com.bugsquad.mezkaa", or "com.bugsquad.mezkaa.uitest" in a `uitest` build.
-#[cfg(not(feature = "uitest"))]
-pub(crate) const KEYRING_SERVICE: &str = "com.bugsquad.mezkaa";
-/// "com.bugsquad.mezkaa", or "com.bugsquad.mezkaa.uitest" in a `uitest` build.
-#[cfg(feature = "uitest")]
-pub(crate) const KEYRING_SERVICE: &str = "com.bugsquad.mezkaa.uitest";
+/// The demo copy's keychain service.
+pub(crate) const DEMO_KEYRING_SERVICE: &str = "com.bugsquad.mezkaa.demo";
+
+/// The keychain service of a build: the test copy's when `uitest`, the demo
+/// copy's when only `webdriver`, the real app's otherwise.
+pub(crate) const fn keyring_for(uitest: bool, webdriver: bool) -> &'static str {
+    if uitest {
+        "com.bugsquad.mezkaa.uitest"
+    } else if webdriver {
+        DEMO_KEYRING_SERVICE
+    } else {
+        "com.bugsquad.mezkaa"
+    }
+}
+
+/// "com.bugsquad.mezkaa", "com.bugsquad.mezkaa.uitest" in a `uitest` build,
+/// or "com.bugsquad.mezkaa.demo" in a `webdriver`-only (demo) build.
+pub(crate) const KEYRING_SERVICE: &str = keyring_for(cfg!(feature = "uitest"), cfg!(feature = "webdriver"));
 
 pub(crate) const RUN_REFUSED: &str = "Build runs are switched off in the UI test copy.";
 
-/// True when `identifier` ends with ".uitest".
-#[cfg_attr(not(feature = "uitest"), allow(dead_code))]
-pub(crate) fn identifier_is_test(identifier: &str) -> bool {
-    identifier.ends_with(".uitest")
+/// The identifier suffix a build must run under: ".uitest" for `uitest`,
+/// ".demo" for `webdriver` alone, none for a build without the driver.
+#[cfg_attr(not(feature = "webdriver"), allow(dead_code))]
+const fn suffix_for(uitest: bool, webdriver: bool) -> Option<&'static str> {
+    if uitest {
+        Some(".uitest")
+    } else if webdriver {
+        Some(".demo")
+    } else {
+        None
+    }
+}
+
+/// True when `identifier` ends with the suffix of the build `uitest`/`webdriver`
+/// describe; always true for a build with neither.
+#[cfg_attr(not(feature = "webdriver"), allow(dead_code))]
+pub(crate) fn identifier_ok_for(identifier: &str, uitest: bool, webdriver: bool) -> bool {
+    suffix_for(uitest, webdriver).map_or(true, |s| identifier.ends_with(s))
+}
+
+/// [`identifier_ok_for`] for this build. `run()` calls it in a `webdriver` build only.
+#[cfg_attr(not(feature = "webdriver"), allow(dead_code))]
+pub(crate) fn identifier_ok(identifier: &str) -> bool {
+    identifier_ok_for(identifier, cfg!(feature = "uitest"), cfg!(feature = "webdriver"))
+}
+
+/// The suffix this build must run under, for `run()`'s exit message; "" without the driver.
+#[cfg_attr(not(feature = "webdriver"), allow(dead_code))]
+pub(crate) fn expected_suffix() -> &'static str {
+    suffix_for(cfg!(feature = "uitest"), cfg!(feature = "webdriver")).unwrap_or("")
 }
 
 /// Ok in a normal build; Err(RUN_REFUSED) in a `uitest` build.
@@ -216,12 +261,95 @@ mod tests {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("tools").join("uitest").join("fixture")
     }
 
+    /// A build carrying the driver runs only under its own suffix: the test copy
+    /// under `.uitest` (never `.demo`), the demo copy under `.demo` (never `.uitest`
+    /// or the real identifier); a build with neither feature never asks.
     #[test]
-    fn identifier_check_accepts_only_the_test_suffix() {
-        assert!(identifier_is_test("com.bugsquad.mezkaa.uitest"));
-        assert!(!identifier_is_test("com.bugsquad.mezkaa"));
-        assert!(!identifier_is_test("com.bugsquad.mezkaa.uitest.extra"));
-        assert!(!identifier_is_test(""));
+    fn identifier_suffix_for_each_build() {
+        assert!(identifier_ok_for("com.bugsquad.mezkaa.uitest", true, true));
+        assert!(!identifier_ok_for("com.bugsquad.mezkaa", true, true));
+        assert!(!identifier_ok_for("com.bugsquad.mezkaa.demo", true, true));
+        assert!(!identifier_ok_for("com.bugsquad.mezkaa.uitest.extra", true, true));
+        assert!(!identifier_ok_for("", true, true));
+        assert!(identifier_ok_for("com.bugsquad.mezkaa.demo", false, true));
+        assert!(!identifier_ok_for("com.bugsquad.mezkaa", false, true));
+        assert!(!identifier_ok_for("com.bugsquad.mezkaa.uitest", false, true));
+        assert!(!identifier_ok_for("com.bugsquad.mezkaa.demo.x", false, true));
+        assert!(!identifier_ok_for("", false, true));
+        assert!(identifier_ok_for("com.bugsquad.mezkaa", false, false));
+    }
+
+    /// Each build keeps its own keychain service, so neither copy reads the real app's secrets.
+    #[test]
+    fn keyring_name_for_each_build() {
+        assert_eq!(keyring_for(true, true), "com.bugsquad.mezkaa.uitest");
+        assert_eq!(keyring_for(false, true), "com.bugsquad.mezkaa.demo");
+        assert_eq!(keyring_for(false, true), DEMO_KEYRING_SERVICE);
+        assert_eq!(DEMO_KEYRING_SERVICE, "com.bugsquad.mezkaa.demo");
+        assert_eq!(keyring_for(false, false), "com.bugsquad.mezkaa");
+        assert_eq!(KEYRING_SERVICE, keyring_for(cfg!(feature = "uitest"), cfg!(feature = "webdriver")));
+    }
+
+    /// The driver compiles only in a debug build, whichever copy carries it.
+    #[test]
+    fn the_driver_feature_is_debug_only() {
+        let src = include_str!("uitest.rs");
+        assert!(
+            src.contains("#[cfg(all(feature = \"webdriver\", not(debug_assertions)))]\ncompile_error!("),
+            "the webdriver feature is fenced to debug builds"
+        );
+    }
+
+    /// The test copy turns the driver on through `webdriver`, so it keeps the
+    /// driver's fences; the driver itself is the only thing `webdriver` adds.
+    #[test]
+    fn the_features_are_split_as_designed() {
+        let toml = include_str!("../Cargo.toml");
+        assert!(toml.contains("\nwebdriver = [\"dep:tauri-plugin-webdriver\"]\n"), "webdriver carries the driver");
+        assert!(toml.contains("\nuitest = [\"webdriver\"]\n"), "uitest implies webdriver");
+        if cfg!(feature = "uitest") {
+            assert!(cfg!(feature = "webdriver"));
+        }
+    }
+
+    /// The test copy's refusals and seeds read `uitest` only: a demo build
+    /// (`webdriver` alone) refuses nothing and seeds nothing.
+    #[test]
+    fn refusals_stay_on_the_uitest_feature() {
+        let src = include_str!("uitest.rs");
+        for name in [
+            "refuse_run",
+            "refuse_install",
+            "refuse_github",
+            "refuse_telegram",
+            "telegram_allowed",
+            "idea_folder",
+            "seeded_comments",
+            "seeded_roadmap",
+            "seeded_design_servers",
+        ] {
+            let body = body_of(src, name);
+            let body = &body[..body.find("\n}\n").expect("the fn's end")];
+            assert!(body.contains("feature = \"uitest\""), "fn {name} reads uitest");
+            assert!(!body.contains("webdriver"), "fn {name} reads webdriver");
+        }
+    }
+
+    /// `webdriver` gates only the driver and its identifier check: in `lib.rs`
+    /// the two lines of `run()`, in no other source file but this one.
+    #[test]
+    fn webdriver_gates_only_the_driver() {
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src");
+        for entry in std::fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+            if !name.ends_with(".rs") || name == "uitest.rs" {
+                continue;
+            }
+            let src = std::fs::read_to_string(&path).unwrap();
+            let want = if name == "lib.rs" { 2 } else { 0 };
+            assert_eq!(src.matches("feature = \"webdriver\"").count(), want, "{name}");
+        }
     }
 
     /// The test copy makes a project from an idea only under its own app data;
@@ -303,11 +431,25 @@ mod tests {
         assert!(lib[at..at + 150].contains("uitest::seeded_comments(root)"));
     }
 
-    #[cfg(not(feature = "uitest"))]
+    #[cfg(not(feature = "webdriver"))]
     #[test]
     fn a_normal_build_keeps_the_real_keychain_name_and_runs() {
         assert_eq!(KEYRING_SERVICE, "com.bugsquad.mezkaa");
         assert_eq!(refuse_run(), Ok(()));
+    }
+
+    /// The demo copy (`webdriver` alone) has its own keychain name and refuses
+    /// nothing the test copy refuses.
+    #[cfg(all(feature = "webdriver", not(feature = "uitest")))]
+    #[test]
+    fn a_demo_build_has_its_own_keychain_name_and_refuses_nothing() {
+        assert_eq!(KEYRING_SERVICE, "com.bugsquad.mezkaa.demo");
+        assert_eq!(refuse_run(), Ok(()));
+        assert_eq!(refuse_install(), Ok(()));
+        assert_eq!(refuse_github(), Ok(()));
+        assert_eq!(refuse_telegram(), Ok(()));
+        assert!(telegram_allowed());
+        assert_eq!(idea_folder(std::path::Path::new("/x")), None);
     }
 
     #[cfg(not(feature = "uitest"))]
@@ -834,18 +976,26 @@ mod tests {
         assert_eq!(lib.matches("generate_context!()").count(), 1, "exactly one generate_context!()");
         let context = run.find("let context = tauri::generate_context!();").expect("run() creates the context first");
         let check = run
-            .find("uitest::identifier_is_test(&context.config().identifier)")
+            .find("uitest::identifier_ok(&context.config().identifier)")
             .expect("run() checks the context's identifier");
         let builder = run.find("tauri::Builder::default()").expect("run() makes the builder");
         let first_plugin = run.find(".plugin(").expect("run() registers plugins");
         let open = run.find("db::open(").expect("run() opens the database");
         assert!(context < check && check < builder, "the check comes after the context, before the builder");
         assert!(check < first_plugin && check < open, "the check comes before any plugin and the database");
-        assert!(run[..check].contains("#[cfg(feature = \"uitest\")]"), "the check is behind the feature");
-        assert_eq!(run.matches("identifier_is_test(").count(), 1, "one identifier check, not also in .setup");
+        // Every build that carries the driver checks: the same gate guards both.
+        assert!(
+            run.contains("#[cfg(feature = \"webdriver\")]\n    if !uitest::identifier_ok(&context.config().identifier) {"),
+            "the check is behind the driver's feature"
+        );
+        assert_eq!(run.matches("identifier_ok(").count(), 1, "one identifier check, not also in .setup");
         assert!(run.contains(".build(context)"), "the checked context is the one built");
         let plugin = run.find("tauri_plugin_webdriver::init()").expect("run() registers the driver");
-        assert!(run[check..plugin].contains("#[cfg(feature = \"uitest\")]"), "the driver is behind the feature");
+        assert!(
+            run.contains("#[cfg(feature = \"webdriver\")]\n    let builder = builder.plugin(tauri_plugin_webdriver::init());"),
+            "the driver is behind its feature"
+        );
+        assert!(check < plugin, "the check comes before the driver registers");
         assert!(run[first_plugin..plugin].matches(".plugin(").count() == 1, "the driver is the first plugin");
     }
 }

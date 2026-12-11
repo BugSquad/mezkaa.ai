@@ -7108,17 +7108,19 @@ fn roadmap_approve_all(group_id: i64, app: tauri::AppHandle) -> Result<Vec<Resul
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let context = tauri::generate_context!();
-    // A UI test copy never opens the real app's data: it runs only under its
-    // own identifier, whichever way that was set. Checked before any plugin
+    // A build carrying the driver (the UI test copy, the demo copy) never opens
+    // the real app's data: it runs only under its own identifier (`.uitest`,
+    // `.demo`), whichever way that was set. Checked before any plugin
     // registers, since the driver starts its server in its own setup.
-    #[cfg(feature = "uitest")]
-    if !uitest::identifier_is_test(&context.config().identifier) {
-        eprintln!("[mezkaa] a uitest build must run under an identifier ending in .uitest");
+    #[cfg(feature = "webdriver")]
+    if !uitest::identifier_ok(&context.config().identifier) {
+        eprintln!("[mezkaa] this build must run under an identifier ending in {}", uitest::expected_suffix());
         std::process::exit(2);
     }
     let builder = tauri::Builder::default();
-    // The UI test copy's driver (`/verify-ui`, spec §6.6), first of the plugins.
-    #[cfg(feature = "uitest")]
+    // The driver of the UI test copy (`/verify-ui`, spec §6.6) and the demo
+    // copy, first of the plugins.
+    #[cfg(feature = "webdriver")]
     let builder = builder.plugin(tauri_plugin_webdriver::init());
     builder
         .plugin(tauri_plugin_opener::init())

@@ -4,6 +4,10 @@ Job: watch `<run-dir>/req/*.json`, run each request through the WebDriver
 `Driver`, write `<run-dir>/res/<id>.json`, delete the request. Started by
 `env.py start`. Runs OUTSIDE the sandbox (it connects to the app's local port).
 Standard library only.
+
+The project `add-project` creates comes from the relay's own command line
+(`--project-dir`, `--project-name`, which `env.py start` sets from its flavour),
+never from a request; without them it is `<run-dir>/project`, "UI Test Project".
 """
 import argparse
 import json
@@ -27,9 +31,12 @@ def _strict_root(root):
     return os.path.join(os.path.realpath(os.path.dirname(root)), os.path.basename(root))
 
 
-def _roots_for_shots(repo_root, run_dir):
+def _roots_for_shots(repo_root, run_dir, manual_images=False):
+    """`manual/images` is a root only for the demo copy's relay (`--manual-images`)."""
     roots = [os.path.join(repo_root, "docs", "superpowers", "tests"),
              os.path.join(repo_root, ".superpowers", "uitest", "run")]
+    if manual_images:
+        roots.append(os.path.join(repo_root, "manual", "images"))
     if run_dir:
         roots.append(run_dir)
     return roots
@@ -91,25 +98,32 @@ def safe_write(final_path, data: bytes, root, create_dirs=False):
         raise
 
 
-def _shot_target(repo_root, run_dir, path):
+def _shot_target(repo_root, run_dir, path, manual_images=False):
     if not isinstance(path, str) or not path:
         raise wd.WdError("a path is required")
     full = os.path.abspath(os.path.join(repo_root, path))
-    for root in _roots_for_shots(repo_root, run_dir):
+    for root in _roots_for_shots(repo_root, run_dir, manual_images):
         if _under(os.path.dirname(full), root) is not None:
             return root, full
-    raise wd.WdError("refused: %s is outside docs/superpowers/tests/ and the run folder" % path)
+    raise wd.WdError("refused: %s is outside the folders this relay may write" % path)
 
 
 PROJECT_NAME = "UI Test Project"
 
 
-def _add_project(driver, run_dir):
-    """Create the test project from `<run-dir>/project`. The payload is built
+def _add_project(driver, run_dir, project_dir=None, project_name=None):
+    """Create the project: `project_dir` named `project_name`, both from the relay's
+    command line, else `<run-dir>/project` named PROJECT_NAME. The payload is built
     here; nothing from the request reaches it."""
-    if not run_dir:
-        raise wd.WdError("refused: the relay has no run folder")
-    path = os.path.join(os.path.abspath(run_dir), "project")
+    if project_dir is None:
+        if not run_dir:
+            raise wd.WdError("refused: the relay has no run folder")
+        path = os.path.join(os.path.abspath(run_dir), "project")
+    else:
+        path = os.path.abspath(project_dir)
+    name = PROJECT_NAME if project_name is None else project_name
+    if not isinstance(name, str) or not name.strip():
+        raise wd.WdError("refused: the project has no name")
     try:
         real = stat.S_ISDIR(os.lstat(path).st_mode)
     except OSError:
@@ -117,12 +131,12 @@ def _add_project(driver, run_dir):
     if not real:
         raise wd.WdError("refused: %s is not a real folder" % path)
     return driver.invoke("create_project_group", {
-        "name": PROJECT_NAME, "projectType": "coding",
+        "name": name, "projectType": "coding",
         "components": [{"path": path, "adopt": True}],
     })
 
 
-def _dispatch(driver, repo_root, run_dir, cmd, a):
+def _dispatch(driver, repo_root, run_dir, cmd, a, project_dir=None, project_name=None, manual_images=False):
     """The fixed list of actions. No page script and no app command by name."""
     if cmd == "list":
         return driver.controls()
@@ -141,7 +155,7 @@ def _dispatch(driver, repo_root, run_dir, cmd, a):
     if cmd == "wait-gone":
         return driver.wait_gone(a["text"], float(a.get("timeout", 15)))
     if cmd == "shot":
-        root, full = _shot_target(repo_root, run_dir, a.get("path"))
+        root, full = _shot_target(repo_root, run_dir, a.get("path"), manual_images)
         data = driver.shot_bytes()
         safe_write(full, data, root, create_dirs=True)
         return full
@@ -150,7 +164,7 @@ def _dispatch(driver, repo_root, run_dir, cmd, a):
     if cmd == "attr":
         return driver.attr(a["selector"], a["name"])
     if cmd == "add-project":
-        return _add_project(driver, run_dir)
+        return _add_project(driver, run_dir, project_dir, project_name)
     if cmd == "reload":
         return driver.reload()
     if cmd == "close-window":
@@ -158,18 +172,21 @@ def _dispatch(driver, repo_root, run_dir, cmd, a):
     raise wd.WdError("unknown command: %s" % cmd)
 
 
-def handle(driver, repo_root, request: dict, run_dir=None) -> dict:
+def handle(driver, repo_root, request: dict, run_dir=None, project_dir=None, project_name=None,
+           manual_images=False) -> dict:
+    """Answers one request. `project_dir` and `project_name` come from the relay's
+    command line only."""
     rid = request.get("id") if isinstance(request, dict) else None
     try:
         cmd = request["cmd"]
         args = request.get("args") or {}
         try:
-            value = _dispatch(driver, repo_root, run_dir, cmd, args)
+            value = _dispatch(driver, repo_root, run_dir, cmd, args, project_dir, project_name, manual_images)
         except wd.WdError as e:
             if e.code != wd.INVALID_SESSION:
                 raise
             driver.open()
-            value = _dispatch(driver, repo_root, run_dir, cmd, args)
+            value = _dispatch(driver, repo_root, run_dir, cmd, args, project_dir, project_name, manual_images)
         return {"id": rid, "ok": True, "value": value}
     except Exception as e:  # never let one request stop the relay
         msg = _one_line(e)
@@ -293,7 +310,7 @@ def recover_leftovers(run_dir) -> int:
         os.close(fd)
 
 
-def serve_once(run_dir, driver, repo_root) -> int:
+def serve_once(run_dir, driver, repo_root, project_dir=None, project_name=None, manual_images=False) -> int:
     """One pass over req/. Every listing, claim, read, removal and set-aside goes
     through a descriptor on req/ opened without following links, so a planted
     link never makes the relay touch files of another folder."""
@@ -316,7 +333,9 @@ def serve_once(run_dir, driver, repo_root) -> int:
                 continue
             try:
                 request = _read_request(fd, claimed)
-                answer = handle(driver, repo_root, request, run_dir=run_dir)
+                answer = handle(driver, repo_root, request, run_dir=run_dir,
+                                project_dir=project_dir, project_name=project_name,
+                                manual_images=manual_images)
             except Exception as e:
                 _answer(run_dir, stem, {"ok": False, "error": _one_line("bad request file: %s" % e)})
                 _set_aside(fd, claimed)
@@ -332,12 +351,20 @@ def serve_once(run_dir, driver, repo_root) -> int:
         os.close(fd)
 
 
-def main(argv=None) -> int:
+def parse_args(argv=None):
     p = argparse.ArgumentParser(description="Answer UI test request files by driving the test app.")
     p.add_argument("--run-dir", required=True)
     p.add_argument("--port", type=int, required=True)
     p.add_argument("--repo-root", required=True)
-    a = p.parse_args(argv)
+    p.add_argument("--project-dir", default=None, help="the folder add-project adds (default <run-dir>/project)")
+    p.add_argument("--project-name", default=None, help="its name (default %r)" % PROJECT_NAME)
+    p.add_argument("--manual-images", action="store_true",
+                   help="also allow shots under manual/images/ (set by env.py for the demo flavour only)")
+    return p.parse_args(argv)
+
+
+def main(argv=None) -> int:
+    a = parse_args(argv)
     pace = float(os.environ.get("UITEST_PACE", "1.2"))
     driver = wd.Driver(wd.http_transport(a.port), pace=pace)
     try:
@@ -351,7 +378,7 @@ def main(argv=None) -> int:
     print("relay: serving %s" % a.run_dir, flush=True)
     while True:
         try:
-            serve_once(a.run_dir, driver, a.repo_root)
+            serve_once(a.run_dir, driver, a.repo_root, a.project_dir, a.project_name, a.manual_images)
         except Exception as e:
             print("relay: %s" % e, flush=True)
         time.sleep(0.1)

@@ -999,5 +999,439 @@ class SeedRoadmapTests(EnvTestBase):
         self.assertEqual(left, [])
 
 
+# ------------------------------------------------------------ the demo flavour (Task 9)
+
+DEMO_RUN_PARTS = (".superpowers", "manual-demo", "run")
+
+
+class DemoTestBase(EnvTestBase):
+    def setUp(self):
+        super().setUp()
+        self.demo_run = os.path.join(self.repo, *DEMO_RUN_PARTS)
+        os.makedirs(self.demo_run)
+
+    def demo(self, argv, fake):
+        if isinstance(argv, str):
+            argv = [argv]
+        return env.main(["--flavour", "demo"] + argv, fx=fake.effects(), repo=self.repo,
+                        run_dir=self.demo_run, out=self.lines.append)
+
+    def demo_binary(self):
+        return env.binary_path(self.repo, env.DEMO)
+
+    def make_demo_binary(self):
+        b = self.demo_binary()
+        os.makedirs(os.path.dirname(b))
+        open(b, "w").close()
+
+    def demo_relay_cmd(self):
+        return "python3 /x/relay.py --run-dir %s --port 4455 --repo-root %s" % (self.demo_run, self.repo)
+
+    def write_demo_state(self, **kw):
+        state = {"app_pid": None, "relay_pid": None, "port": 4455, "binary": "x", "started_at": "t"}
+        state.update(kw)
+        with open(os.path.join(self.demo_run, "state.json"), "w") as f:
+            json.dump(state, f)
+
+    def put_requests(self, run_dir):
+        for sub in ("req", "res"):
+            os.makedirs(os.path.join(run_dir, sub), exist_ok=True)
+            with open(os.path.join(run_dir, sub, "old.json"), "w") as f:
+                f.write("{}")
+
+
+class FlavourTableTests(unittest.TestCase):
+    def test_the_flavour_records_hold_the_briefs_values(self):
+        u, d = env.FLAVOURS["uitest"], env.FLAVOURS["demo"]
+        self.assertIs(u, env.UITEST)
+        self.assertIs(d, env.DEMO)
+        self.assertEqual((u.identifier, d.identifier), ("com.bugsquad.mezkaa.uitest", "com.bugsquad.mezkaa.demo"))
+        self.assertEqual(u.data_dir, os.path.expanduser("~/Library/Application Support/com.bugsquad.mezkaa.uitest"))
+        self.assertEqual(d.data_dir, os.path.expanduser("~/Library/Application Support/com.bugsquad.mezkaa.demo"))
+        self.assertEqual((u.features, d.features), ("uitest", "webdriver"))
+        self.assertEqual((u.target_dir, d.target_dir), ("src-tauri/target/uitest", "src-tauri/target/demo"))
+        self.assertEqual((u.run_dir, d.run_dir), (".superpowers/uitest/run", ".superpowers/manual-demo/run"))
+        self.assertEqual((u.title, d.title), ("Mezkaa — UI test", "Mezkaa"))
+        self.assertEqual((u.clear_data_on_start, d.clear_data_on_start), (True, False))
+        self.assertEqual(u.project_path("/R/run"), "/R/run/project")
+        self.assertEqual(d.project_path("/R/run"), "/Users/Shared/tidepool")
+        self.assertEqual((u.project_name, d.project_name), ("UI Test Project", "Tidepool"))
+        self.assertEqual(set(u.subcommands), {"build", "fixture", "start", "add-project", "seed-comments",
+                                              "seed-roadmap", "stop", "cleanup", "state"})
+        self.assertEqual(set(d.subcommands), {"build", "start", "add-project", "stop", "cleanup", "state"})
+        self.assertEqual(env.DEMO_DATA_DIR, d.data_dir)
+
+
+class DemoFlavourTests(DemoTestBase):
+    def test_demo_build_command_uses_webdriver_feature_and_own_target(self):
+        cmd, extra = env.build_command("/r", env.DEMO)
+        self.assertEqual(cmd[:5], ["npx", "tauri", "build", "--debug", "--no-bundle"])
+        self.assertEqual(cmd[cmd.index("--features") + 1], "webdriver")
+        cfg = json.loads(cmd[cmd.index("--config") + 1])
+        self.assertEqual(cfg["identifier"], "com.bugsquad.mezkaa.demo")
+        win = cfg["app"]["windows"][0]
+        self.assertEqual((win["title"], win["width"], win["height"]), ("Mezkaa", 1280, 832))
+        self.assertTrue(extra["CARGO_TARGET_DIR"].endswith("src-tauri/target/demo"))
+        self.assertEqual(extra["CARGO_TARGET_DIR"], "/r/src-tauri/target/demo")
+        self.assertEqual(env.binary_path("/r", env.DEMO), "/r/src-tauri/target/demo/debug/mezkaa-app")
+        # and through `env.py --flavour demo build`
+        fake = Fake()
+        self.demo("build", fake)
+        run_cmd, run_env, log = fake.runs[0]
+        self.assertEqual(run_cmd[run_cmd.index("--features") + 1], "webdriver")
+        self.assertEqual(run_env["CARGO_TARGET_DIR"], os.path.join(self.repo, "src-tauri", "target", "demo"))
+        self.assertEqual(log, os.path.join(self.demo_run, "build.log"))
+
+    def test_demo_start_keeps_the_data_folder(self):
+        self.make_demo_binary()
+        self.put_requests(self.demo_run)
+        fake = Fake()
+        self.assertEqual(self.demo("start", fake), 0, self.lines)
+        self.assertEqual(fake.rmtrees, [])
+        self.assertNotIn(env.DEMO_DATA_DIR, fake.rmtrees)
+        self.assertEqual(fake.spawns[0][0], [self.demo_binary()])
+        self.assertEqual(fake.spawns[0][2], os.path.join(self.demo_run, "app.log"))
+        relay_cmd = fake.spawns[1][0]
+        self.assertEqual(relay_cmd[relay_cmd.index("--run-dir") + 1], self.demo_run)
+        for sub in ("req", "res"):  # stale requests and answers are still cleared
+            self.assertEqual(os.listdir(os.path.join(self.demo_run, sub)), [])
+        with open(os.path.join(self.demo_run, "state.json")) as f:
+            self.assertEqual(json.load(f)["binary"], self.demo_binary())
+        self.assertFalse(os.path.exists(os.path.join(self.run_dir, "state.json")), "the test copy's run folder is untouched")
+
+    def test_demo_cleanup_never_removes_data_or_project(self):
+        self.write_demo_state(app_pid=111, relay_pid=222)
+        self.put_requests(self.demo_run)
+        with open(os.path.join(self.demo_run, "app.log"), "w") as f:
+            f.write("log")
+        fake = Fake(alive_pids={111, 222}, commands={111: self.demo_binary(), 222: self.demo_relay_cmd()})
+        self.assertEqual(self.demo("cleanup", fake), 0, self.lines)
+        self.assertEqual({k[0] for k in fake.kills}, {111, 222})
+        self.assertEqual(fake.rmtrees, [], "no folder is deleted: not the data folder, the project or the run folder")
+        self.assertEqual(fake.runs, [], "no keychain call: the demo's saved tokens belong to the demo run")
+        for sub in ("req", "res"):
+            self.assertEqual(os.listdir(os.path.join(self.demo_run, sub)), [])
+        self.assertFalse(os.path.exists(os.path.join(self.demo_run, "state.json")))
+        self.assertTrue(os.path.isfile(os.path.join(self.demo_run, "app.log")), "the run folder stays")
+        self.assertFalse([l for l in self.lines if l.startswith("FAILED")], self.lines)
+        # The path guard refuses every folder under the demo flavour.
+        ctx = env.Ctx(self.repo, self.demo_run, fake.effects(), env.Reporter(self.lines.append), env.DEMO)
+        for path in (env.DEMO_DATA_DIR, env.DATA_DIR, "/Users/Shared/tidepool", self.demo_run,
+                     os.path.join(self.demo_run, "project"), self.run_dir):
+            self.assertFalse(env.safe_to_delete(ctx, path), path)
+
+    def test_demo_cleanup_whose_stop_failed_keeps_the_state_and_the_requests(self):
+        self.write_demo_state(app_pid=111)
+        self.put_requests(self.demo_run)
+        fake = Fake(alive_pids={111}, commands={111: self.demo_binary()}, kill_works=False)
+        self.assertNotEqual(self.demo("cleanup", fake), 0)
+        self.assertTrue(os.path.exists(os.path.join(self.demo_run, "state.json")))
+        self.assertEqual(os.listdir(os.path.join(self.demo_run, "req")), ["old.json"])
+        self.assertTrue(any(l.startswith("FAILED: clear requests and answers") for l in self.lines), self.lines)
+        self.assertEqual((fake.rmtrees, fake.runs), ([], []))
+
+    def test_demo_cleanup_while_the_start_lock_is_held_fails_at_once(self):
+        fd = os.open(os.path.join(self.demo_run, "start.lock"), os.O_CREAT | os.O_RDWR)
+        self.addCleanup(os.close, fd)
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        self.put_requests(self.demo_run)
+        fake = Fake()
+        self.assertNotEqual(self.demo("cleanup", fake), 0)
+        self.assertIn("FAILED: cleanup: a start is running", self.lines)
+        self.assertEqual(os.listdir(os.path.join(self.demo_run, "req")), ["old.json"])
+        self.assertEqual((fake.kills, fake.rmtrees, fake.runs), ([], [], []))
+
+    def test_demo_refuses_fixture_and_seed_subcommands(self):
+        for argv in (["fixture"], ["seed-comments"], ["seed-roadmap", "roadmap"]):
+            self.lines.clear()
+            fake = Fake()
+            self.assertNotEqual(self.demo(argv, fake), 0, argv)
+            self.assertEqual(len(self.lines), 1, self.lines)
+            self.assertTrue(self.lines[0].startswith("FAILED: %s: " % argv[0]), self.lines)
+            self.assertIn("demo", self.lines[0])
+            self.assertEqual((fake.runs, fake.asked, fake.rmtrees, fake.spawns), ([], [], [], []), argv)
+            self.assertFalse(os.path.exists(os.path.join(self.demo_run, "project")))
+
+    def test_uitest_flavour_unchanged(self):
+        self.assertEqual(env.build_command("/r"), env.build_command("/r", env.UITEST))
+        cmd, extra = env.build_command("/r")
+        self.assertEqual(cmd[cmd.index("--features") + 1], "uitest")
+        self.assertEqual(json.loads(cmd[cmd.index("--config") + 1])["identifier"], "com.bugsquad.mezkaa.uitest")
+        self.assertEqual(extra, {"CARGO_TARGET_DIR": "/r/src-tauri/target/uitest"})
+        self.assertEqual(env.binary_path("/r"), "/r/src-tauri/target/uitest/debug/mezkaa-app")
+        self.assertEqual(env.default_run_dir("/r"), "/r/.superpowers/uitest/run")
+        self.assertEqual(env.default_run_dir("/r", env.DEMO), "/r/.superpowers/manual-demo/run")
+        self.assertEqual(env.DATA_DIR, env.UITEST.data_dir)
+        self.assertEqual(env.KEYCHAIN_SERVICE, "com.bugsquad.mezkaa.uitest")
+        # `--flavour uitest` is the default: start clears the test data folder, as before.
+        self.make_binary()
+        for argv in (["start"], ["--flavour", "uitest", "start"]):
+            fake = Fake()
+            shutil.rmtree(self.run_dir)
+            os.makedirs(self.run_dir)
+            code = env.main(argv, fx=fake.effects(), repo=self.repo, run_dir=self.run_dir, out=self.lines.append)
+            self.assertEqual(code, 0, self.lines)
+            self.assertEqual(fake.rmtrees, [env.DATA_DIR], argv)
+            self.assertEqual(fake.spawns[0][0], [env.binary_path(self.repo)])
+
+    def test_start_passes_project_dir_and_name_to_relay(self):
+        self.make_demo_binary()
+        fake = Fake()
+        self.assertEqual(self.demo("start", fake), 0, self.lines)
+        relay_cmd = fake.spawns[1][0]
+        self.assertEqual(relay_cmd[relay_cmd.index("--project-dir") + 1], "/Users/Shared/tidepool")
+        self.assertEqual(relay_cmd[relay_cmd.index("--project-name") + 1], "Tidepool")
+        # the test copy passes the values the relay used before
+        self.make_binary()
+        fake = Fake()
+        self.assertEqual(self.main("start", fake), 0, self.lines)
+        relay_cmd = fake.spawns[1][0]
+        self.assertEqual(relay_cmd[relay_cmd.index("--project-dir") + 1], os.path.join(self.run_dir, "project"))
+        self.assertEqual(relay_cmd[relay_cmd.index("--project-name") + 1], "UI Test Project")
+        self.assertEqual(relay_cmd[relay_cmd.index("--run-dir") + 1], self.run_dir)
+
+    def test_demo_add_project_asks_its_own_relay_for_tidepool(self):
+        import dataclasses
+        project = os.path.join(self.tmp, "tidepool")
+        os.makedirs(project)
+        flavour = dataclasses.replace(env.DEMO, project_dir=project)
+        fake = Fake()
+        env.cmd_add_project(env.Ctx(self.repo, self.demo_run, fake.effects(), env.Reporter(self.lines.append), flavour))
+        ui = os.path.join(env.HERE, "ui.py")
+        base = [sys.executable, ui, "--run-dir", self.demo_run]
+        self.assertEqual([r[0] for r in fake.runs], [
+            base + ["add-project"], base + ["reload"], base + ["wait-for", "Tidepool"]])
+        self.assertEqual(self.lines, ["ok: create project group", "ok: reload", "ok: project listed"])
+
+    def test_demo_add_project_without_the_project_runs_nothing(self):
+        import dataclasses
+        flavour = dataclasses.replace(env.DEMO, project_dir=os.path.join(self.tmp, "no-such-tidepool"))
+        fake = Fake()
+        env.cmd_add_project(env.Ctx(self.repo, self.demo_run, fake.effects(), env.Reporter(self.lines.append), flavour))
+        self.assertEqual(fake.runs, [])
+        self.assertTrue(self.lines[0].startswith("FAILED: project: "), self.lines)
+
+    def test_a_demo_stop_leaves_a_recorded_test_app_alone_and_the_other_way_round(self):
+        self.write_demo_state(app_pid=111, relay_pid=222)
+        fake = Fake(alive_pids={111, 222}, commands={111: env.binary_path(self.repo),
+                                                     222: self.relay_cmd()})  # the test copy's
+        self.assertEqual(self.demo("stop", fake), 0, self.lines)
+        self.assertEqual(fake.kills, [])
+        self.write_state(app_pid=333, relay_pid=444)
+        fake = Fake(run_code=1, alive_pids={333, 444}, commands={333: self.demo_binary(), 444: self.demo_relay_cmd()})
+        self.assertEqual(self.main("cleanup", fake), 0, self.lines)
+        self.assertEqual(fake.kills, [])
+
+    def test_flavours_never_find_each_others_app_or_relay(self):
+        relay = env.relay_script(self.repo)
+        listing = [
+            (10, env.binary_path(self.repo)),
+            (11, env.binary_path(self.repo, env.DEMO)),
+            (12, "/opt/Python %s --run-dir %s --port 4455" % (relay, self.run_dir)),
+            (13, "/opt/Python %s --run-dir %s --port 4456" % (relay, env.default_run_dir(self.repo, env.DEMO))),
+        ]
+        with mock.patch.object(env, "real_list_processes", return_value=listing):
+            u = env.Effects.real(self.repo)
+            d = env.Effects.real(self.repo, env.DEMO)
+            self.assertEqual((u.find_test_apps(), u.find_test_relays()), ([10], [12]))
+            self.assertEqual((d.find_test_apps(), d.find_test_relays()), ([11], [13]))
+
+    def test_clearing_requests_never_follows_a_link(self):
+        outside = os.path.join(self.tmp, "outside")
+        os.makedirs(outside)
+        with open(os.path.join(outside, "keep.json"), "w") as f:
+            f.write("keep")
+        victim = os.path.join(self.tmp, "victim.txt")
+        with open(victim, "w") as f:
+            f.write("keep")
+        os.makedirs(os.path.join(self.demo_run, "res"))
+        os.symlink(victim, os.path.join(self.demo_run, "res", "link.json"))
+        os.makedirs(os.path.join(self.demo_run, "req"))
+        open(os.path.join(self.demo_run, "req", "old.json"), "w").close()
+        self.make_demo_binary()
+        self.assertEqual(self.demo("start", Fake()), 0, self.lines)
+        with open(victim) as f:
+            self.assertEqual(f.read(), "keep")
+        self.assertEqual(os.listdir(os.path.join(self.demo_run, "res")), [], "a link inside is removed as a link")
+        self.assertEqual(os.listdir(os.path.join(self.demo_run, "req")), [])
+        # a link AT req/ is never followed: start and cleanup report it and stop there
+        os.rmdir(os.path.join(self.demo_run, "req"))
+        os.symlink(outside, os.path.join(self.demo_run, "req"))
+        self.lines.clear()
+        self.assertNotEqual(self.demo("cleanup", Fake()), 0, "a link at req/ is reported, not followed")
+        self.assertTrue(any(l.startswith("FAILED: clear requests and answers: req/ is a link") for l in self.lines),
+                        self.lines)
+        self.assertEqual(os.listdir(outside), ["keep.json"])
+        # and in the test copy's start
+        os.symlink(outside, os.path.join(self.run_dir, "req"))
+        self.make_binary()
+        self.lines.clear()
+        fake = Fake()
+        self.assertNotEqual(self.main("start", fake), 0)
+        self.assertEqual(os.listdir(outside), ["keep.json"])
+        self.assertEqual(fake.spawns, [])
+
+
+class RunFolderLinkTests(DemoTestBase):
+    """Fix round 1: every file the scripts write in a run folder refuses a planted link
+    (the run folder sits in the repository, which a sandboxed process can write)."""
+
+    def victim(self, text="keep"):
+        path = os.path.join(self.tmp, "tidepool-file.txt")
+        with open(path, "w") as f:
+            f.write(text)
+        return path
+
+    def assert_kept(self, path, text="keep"):
+        with open(path) as f:
+            self.assertEqual(f.read(), text)
+
+    def real_spawn_effects(self, fake):
+        eff = fake.effects()
+        eff.spawn = env.real_spawn  # opens the real log; Popen is patched
+        return eff
+
+    def test_a_linked_app_log_makes_start_fail_and_its_target_is_untouched(self):
+        for flavour, run_dir, make in ((["--flavour", "demo"], self.demo_run, self.make_demo_binary),
+                                       ([], self.run_dir, self.make_binary)):
+            victim = self.victim()
+            os.symlink(victim, os.path.join(run_dir, "app.log"))
+            make()
+            self.lines.clear()
+            fake = Fake()
+            with mock.patch.object(env.subprocess, "Popen") as popen:
+                code = env.main(flavour + ["start"], fx=self.real_spawn_effects(fake), repo=self.repo,
+                                run_dir=run_dir, out=self.lines.append)
+            self.assertNotEqual(code, 0)
+            self.assertTrue(any(l.startswith("FAILED: launch app") for l in self.lines), self.lines)
+            popen.assert_not_called()
+            self.assert_kept(victim)
+            os.remove(victim)
+
+    def test_a_linked_relay_log_is_refused_and_the_app_is_stopped(self):
+        victim = self.victim()
+        os.symlink(victim, os.path.join(self.demo_run, "relay.log"))
+        self.make_demo_binary()
+        fake = Fake()
+        eff = fake.effects()
+        fake_spawn = eff.spawn
+
+        def spawn(cmd, e, log):
+            if log.endswith("relay.log"):
+                return env.real_spawn(cmd, e, log)
+            return fake_spawn(cmd, e, log)
+        eff.spawn = spawn
+        with mock.patch.object(env.subprocess, "Popen") as popen:
+            code = env.main(["--flavour", "demo", "start"], fx=eff, repo=self.repo, run_dir=self.demo_run,
+                            out=self.lines.append)
+        self.assertNotEqual(code, 0)
+        popen.assert_not_called()
+        self.assertTrue(any(l.startswith("FAILED: launch relay") for l in self.lines), self.lines)
+        self.assertIn(fake.spawns[0][3], [k[0] for k in fake.kills])
+        self.assert_kept(victim)
+
+    def test_real_spawn_and_real_run_refuse_a_linked_log(self):
+        victim = self.victim()
+        link = os.path.join(self.demo_run, "build.log")
+        os.symlink(victim, link)
+        with mock.patch.object(env.subprocess, "Popen") as popen, \
+                mock.patch.object(env.subprocess, "run") as run:
+            with self.assertRaises(OSError):
+                env.real_spawn(["/usr/bin/true"], {}, link)
+            with self.assertRaises(OSError):
+                env.make_real_run(self.repo)(["/usr/bin/true"], {}, link)
+        popen.assert_not_called()
+        run.assert_not_called()
+        self.assert_kept(victim)
+
+    def test_a_linked_build_log_makes_build_fail_and_its_target_is_untouched(self):
+        victim = self.victim()
+        os.symlink(victim, os.path.join(self.demo_run, "build.log"))
+        eff = Fake().effects()
+        eff.run = env.make_real_run(self.repo)
+        with mock.patch.object(env.subprocess, "run") as run:
+            code = env.main(["--flavour", "demo", "build"], fx=eff, repo=self.repo, run_dir=self.demo_run,
+                            out=self.lines.append)
+        self.assertNotEqual(code, 0)
+        run.assert_not_called()
+        self.assertTrue(any(l.startswith("FAILED: build") for l in self.lines), self.lines)
+        self.assert_kept(victim)
+
+    def test_a_planted_state_link_is_never_written_through(self):
+        tmp_victim = self.victim("tmp")
+        state_victim = os.path.join(self.tmp, "state-victim.txt")
+        with open(state_victim, "w") as f:
+            f.write("state")
+        os.symlink(tmp_victim, os.path.join(self.demo_run, "state.json.tmp"))
+        os.symlink(state_victim, os.path.join(self.demo_run, "state.json"))
+        self.make_demo_binary()
+        fake = Fake()
+        self.assertEqual(self.demo("start", fake), 0, self.lines)
+        self.assert_kept(tmp_victim, "tmp")
+        self.assert_kept(state_victim, "state")
+        state = os.path.join(self.demo_run, "state.json")
+        self.assertFalse(os.path.islink(state))
+        with open(state) as f:
+            self.assertEqual(json.load(f)["app_pid"], fake.spawns[0][3])
+        left = [n for n in os.listdir(self.demo_run) if n.startswith("state.json.") and n != "state.json.tmp"]
+        self.assertEqual(left, [], "no temp file is left behind")
+
+    def test_a_linked_run_folder_refuses_the_state_write(self):
+        real = os.path.join(self.tmp, "elsewhere")
+        os.makedirs(real)
+        link = os.path.join(self.tmp, "linkrun")
+        os.symlink(real, link)
+        ctx = env.Ctx(self.repo, link, Fake().effects(), env.Reporter(self.lines.append), env.DEMO)
+        with self.assertRaises(OSError):
+            env.write_state(ctx, {"app_pid": 1})
+        self.assertEqual(os.listdir(real), [])
+
+    def test_a_linked_start_lock_is_refused(self):
+        target = os.path.join(self.tmp, "created-elsewhere.lock")  # dangling: O_CREAT would make it
+        os.symlink(target, os.path.join(self.demo_run, "start.lock"))
+        self.make_demo_binary()
+        fake = Fake()
+        self.assertNotEqual(self.demo("start", fake), 0)
+        self.assertTrue(any(l.startswith("FAILED: start: cannot open the lock file") for l in self.lines), self.lines)
+        self.assertEqual(fake.spawns, [])
+        self.lines.clear()
+        self.assertNotEqual(self.demo("cleanup", fake), 0)
+        self.assertTrue(any(l.startswith("FAILED: cleanup: cannot open the lock file") for l in self.lines), self.lines)
+        self.assertFalse(os.path.lexists(target))
+        self.assertEqual((fake.kills, fake.rmtrees), ([], []))
+
+    def test_a_linked_run_folder_makes_start_fail_before_anything_is_launched(self):
+        real = os.path.join(self.tmp, "elsewhere")
+        os.makedirs(real)
+        shutil.rmtree(self.demo_run)
+        os.symlink(real, self.demo_run)
+        self.make_demo_binary()
+        fake = Fake()
+        self.assertNotEqual(self.demo("start", fake), 0)
+        self.assertEqual(fake.spawns, [])
+        self.assertEqual(os.listdir(real), [])
+
+    def test_start_fails_on_a_linked_req_before_it_deletes_or_launches_anything(self):
+        outside = os.path.join(self.tmp, "outside")
+        os.makedirs(outside)
+        os.symlink(outside, os.path.join(self.run_dir, "req"))
+        self.make_binary()
+        fake = Fake()
+        self.assertNotEqual(self.main("start", fake), 0)
+        self.assertTrue(any(l.startswith("FAILED: clear requests and answers: req/ is a link") for l in self.lines),
+                        self.lines)
+        self.assertEqual((fake.spawns, fake.rmtrees), ([], []))
+
+    def test_demo_cleanup_whose_clear_failed_stops_there(self):
+        outside = os.path.join(self.tmp, "outside")
+        os.makedirs(outside)
+        open(os.path.join(outside, "keep.json"), "w").close()
+        os.symlink(outside, os.path.join(self.demo_run, "req"))
+        self.assertNotEqual(self.demo("cleanup", Fake()), 0)
+        self.assertEqual(self.lines[-1].split(":")[0:2], ["FAILED", " clear requests and answers"], self.lines)
+        self.assertNotIn("ok: data folder and project kept", self.lines)
+        self.assertEqual(os.listdir(outside), ["keep.json"])
+
+
 if __name__ == "__main__":
     unittest.main()
