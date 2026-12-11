@@ -1,0 +1,49 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Environment & secrets (project config may hold API keys / Jira tokens)
+.env
+.env.*
+!.env.example
+
+# Build & cache artifacts
+.vite/
+coverage/
+*.tsbuildinfo
+
+# Tauri / Rust build outputs (also ignored in src-tauri/.gitignore)
+/src-tauri/target/
+/src-tauri/gen/schemas/
+
+# Local distributables
+*.dmg
+*.app
+
+# Superpowers scratch: brainstorm mockups and plan ledgers
+.superpowers/
+
+# Python bytecode (tools/uitest)
+__pycache__/
+*.pyc

@@ -1,0 +1,50 @@
+?   	lumen-admin/cmd	[no test files]
+--- FAIL: TestCollectRejectsMissingUserAgent (0.00s)
+    main_test.go:34: could not locate Lumen workspace root
+--- FAIL: TestCollectLoadsReviewedEvidenceBeforeSourceCollection (0.00s)
+    main_test.go:49: could not locate Lumen workspace root
+--- FAIL: TestFormsCommandRendersCatalogRowsToRequestedWorkspaceOutput (0.00s)
+    main_test.go:87: could not locate Lumen workspace root
+FAIL
+FAIL	lumen-admin/cmd/destination-catalog	0.251s
+ok  	lumen-admin/cmd/destination-catalog/catalog	0.425s
+?   	lumen-admin/cmd/gsm-importer	[no test files]
+ok  	lumen-admin/cmd/gsm-importer/gtfs	0.217s
+?   	lumen-admin/cmd/gsm-importer/mapper	[no test files]
+?   	lumen-admin/cmd/gsm-importer/places	[no test files]
+?   	lumen-admin/cmd/gsm-importer/sqlgen	[no test files]
+?   	lumen-admin/cmd/osm-importer	[no test files]
+?   	lumen-admin/cmd/osm-importer/exporter	[no test files]
+?   	lumen-admin/cmd/osm-importer/mapper	[no test files]
+?   	lumen-admin/cmd/osm-importer/overpass	[no test files]
+?   	lumen-admin/cmd/osm-importer/places	[no test files]
+?   	lumen-admin/cmd/osm-importer/reporter	[no test files]
+?   	lumen-admin/cmd/osm-importer/seeder	[no test files]
+?   	lumen-admin/cmd/osm-importer/sqlpatcher	[no test files]
+?   	lumen-admin/cmd/osm-importer/types	[no test files]
+ok  	lumen-admin/cmd/points-migrator	0.235s
+--- FAIL: TestSanitizeCanonicalArchivePreservesModeratorTrustTierSeed (0.23s)
+    build_test.go:102: unclassified seeded table lumen_role_permissions
+FAIL
+FAIL	lumen-admin/cmd/prod-sql	0.370s
+?   	lumen-admin/cmd/sql-merger	[no test files]
+ok  	lumen-admin/internal/config	0.228s
+?   	lumen-admin/internal/core	[no test files]
+ok  	lumen-admin/internal/geo	0.205s
+ok  	lumen-admin/internal/graphql	0.331s
+?   	lumen-admin/internal/graphql/directives	[no test files]
+?   	lumen-admin/internal/graphql/generated	[no test files]
+?   	lumen-admin/internal/graphql/model	[no test files]
+ok  	lumen-admin/internal/graphql/resolvers	0.328s
+?   	lumen-admin/internal/graphql/scalars	[no test files]
+ok  	lumen-admin/internal/handlers	0.391s
+ok  	lumen-admin/internal/i18n	0.412s
+ok  	lumen-admin/internal/middleware	0.291s
+ok  	lumen-admin/internal/models	0.412s
+ok  	lumen-admin/internal/repositories	0.362s
+ok  	lumen-admin/internal/routes	8.839s
+ok  	lumen-admin/internal/server	0.284s
+ok  	lumen-admin/internal/services	0.654s
+ok  	lumen-admin/internal/sms	0.463s
+ok  	lumen-admin/internal/utils	0.223s
+FAIL

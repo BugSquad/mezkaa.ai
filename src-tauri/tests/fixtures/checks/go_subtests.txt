@@ -1,0 +1,7 @@
+=== RUN   TestA
+=== RUN   TestA/sub
+    --- FAIL: TestA/sub (0.00s)
+        a_test.go:9: boom
+--- FAIL: TestA (0.00s)
+FAIL
+FAIL	lumen-admin/p	0.012s

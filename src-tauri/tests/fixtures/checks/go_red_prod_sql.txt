@@ -1,0 +1,5 @@
+--- FAIL: TestSanitizeCanonicalArchivePreservesModeratorTrustTierSeed (0.08s)
+    build_test.go:102: unclassified seeded table lumen_role_permissions
+FAIL
+FAIL	lumen-admin/cmd/prod-sql	0.459s
+FAIL

@@ -1,0 +1,17 @@
+> Task :composeApp:testDebugUnitTest
+
+org.lumen.FooTest > passes PASSED
+
+org.lumen.FooTest > fails FAILED
+    java.lang.AssertionError at FooTest.kt:10
+
+org.lumen.FooTest > blowsUp FAILED
+    java.lang.IllegalStateException at FooTest.kt:15
+
+org.lumen.FooTest > skipped SKIPPED
+
+4 tests completed, 2 failed, 1 skipped
+
+> Task :composeApp:testDebugUnitTest FAILED
+
+FAILURE: Build failed with an exception.

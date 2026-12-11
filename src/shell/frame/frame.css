@@ -1,0 +1,263 @@
+/* Frame components: sidebar, status strip, refused-start line, project tabs. Colours are App.css's tokens. */
+
+/* ── Sidebar ── */
+/* A floating glass panel: 10px off the window's top, bottom and left edges, collapsed or not
+   (the glass look's one layout change). The content column takes the rest of the row. */
+.sidebar-frame {
+  --sidebar-w: 220px;
+  width: var(--sidebar-w);
+  flex: none;
+  margin: 10px 0 10px 10px;
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 8px;
+  border-radius: var(--r-panel);
+  background: var(--glass-panel);
+  box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-line);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  min-height: 0; overflow-y: auto; overflow-x: hidden;
+}
+.sidebar-head { display: flex; align-items: center; justify-content: space-between; min-height: 30px; }
+.sidebar-frame.collapsed .sidebar-head { justify-content: center; }
+.sidebar-brand { font-weight: 800; font-size: 15px; padding-left: 4px; }
+.sidebar-toggle {
+  background: transparent; border: none; border-radius: var(--r-pill); color: inherit; cursor: pointer; opacity: 0.6; font-size: 14px; padding: 2px 6px;
+}
+.sidebar-toggle:hover { opacity: 1; }
+.sidebar-new {
+  background: var(--accent-grad); color: var(--accent-text); border: none; border-radius: var(--r-pill);
+  box-shadow: inset 0 1px 0 var(--glass-edge);
+  padding: 7px 10px; font-weight: 700; font-size: 12px; text-align: center; cursor: pointer;
+}
+.sidebar-new:hover { filter: brightness(1.1); }
+.sidebar-new:focus-visible { outline: none; box-shadow: inset 0 1px 0 var(--glass-edge), var(--focus-ring); }
+.sidebar-label {
+  font-size: 10px; text-transform: uppercase; opacity: 0.65; letter-spacing: 0.04em; margin: 6px 0 2px 2px;
+}
+.sidebar-item {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  padding: 5px 8px; border-radius: var(--r-pill); border: none; background: transparent;
+  color: inherit; font: inherit; font-size: 12px; text-align: left; cursor: pointer;
+}
+.sidebar-frame.collapsed .sidebar-item { justify-content: center; }
+.sidebar-item:hover:not(:disabled) { background: var(--glass-hover); }
+/* Selected: a white-alpha pill with a bright top edge. */
+.sidebar-item.on,
+.sidebar-item.on:hover:not(:disabled) { background: var(--glass-on); box-shadow: inset 0 1px 0 var(--glass-edge); font-weight: 600; }
+.sidebar-item:disabled { opacity: 0.35; cursor: not-allowed; }
+/* Keyboard focus in the frame: the accent ring, on the control's own pill shape. A selected pill keeps
+   the ring (the .on / .active rules come later at the same weight). The tabs and the strip's chips sit
+   in rows that clip what spills out, so their ring is drawn inside the pill. */
+.sidebar-item:focus-visible, .sidebar-toggle:focus-visible, .tabs-plus:focus-visible,
+.tabs-menu-item:focus-visible, .settings-screen-seg:focus-visible, .settings-screen-seg.active:focus-visible {
+  outline: none; box-shadow: var(--focus-ring);
+}
+.tabs-tab:focus-visible, .tabs-tab.on:focus-visible, .tabs-x:focus-visible, .strip-chip:focus-visible {
+  outline: none; box-shadow: var(--focus-ring-inset);
+}
+.sidebar-icon { position: relative; width: 16px; text-align: center; flex: none; }
+.sidebar-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-item kbd {
+  margin-left: auto; font-size: 9px; font-family: inherit; border: 1px solid var(--glass-edge);
+  border-radius: 4px; padding: 0 3px; opacity: 0.7;
+}
+.sidebar-badge { border-radius: var(--r-pill); padding: 0 6px; font-size: 10px; line-height: 15px; color: var(--text); }
+.sidebar-badge.red, .sidebar-badge-dot.red { background: var(--danger); }
+.sidebar-badge.grey { background: color-mix(in srgb, var(--text-3) 45%, transparent); }
+.sidebar-badge-dot.grey { background: var(--text-3); }
+/* The Roadmap item's "Generating" mark on the collapsed sidebar, the tab dot's green. */
+.sidebar-badge-dot.green { background: var(--st-running); }
+.sidebar-badge-dot { position: absolute; top: -2px; right: -3px; width: 7px; height: 7px; border-radius: 50%; }
+.sidebar-version { margin-left: auto; font-size: 10px; opacity: 0.6; }
+.sidebar-spacer { flex: 1; }
+.sidebar-meters { font-size: 10px; opacity: 0.85; display: flex; flex-direction: column; gap: 4px; margin-bottom: 4px; padding: 0 2px; }
+.sidebar-meter-line { display: flex; justify-content: space-between; }
+.sidebar-bar { height: 4px; border-radius: var(--r-pill); background: var(--glass-hover); margin-top: 2px; }
+.sidebar-bar i { display: block; height: 100%; border-radius: var(--r-pill); background: var(--accent); }
+.sidebar-meter.amber .sidebar-bar i { background: var(--warn); }
+.sidebar-meter.red .sidebar-bar i { background: var(--danger); }
+.sidebar-meter.compact { text-align: center; }
+.sidebar-meter.compact.amber { color: var(--warn); }
+.sidebar-meter.compact.red { color: var(--danger); }
+
+/* ── Status strip: an inset glass pill under the tabs ── */
+.strip {
+  position: relative;
+  display: flex; align-items: center; gap: 12px;
+  height: 36px; flex: none; padding: 0 14px; margin: 0 10px;
+  border-radius: var(--r-pill);
+  background: var(--glass-panel);
+  box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-line);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  font-size: 13px;
+}
+.strip-left { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; overflow: hidden; white-space: nowrap; }
+.strip-text { opacity: 0.8; overflow: hidden; text-overflow: ellipsis; }
+.strip-run { opacity: 1; font-weight: 600; }
+.strip-sep { opacity: 0.5; white-space: pre; }
+.strip-needs { background: none; border: none; padding: 0; font: inherit; color: var(--st-error); cursor: pointer; }
+.strip-needs:hover { text-decoration: underline; }
+.strip-right { display: flex; align-items: center; gap: 6px; flex: none; }
+.strip-btn {
+  padding: 3px 10px; border-radius: var(--r-pill); border: 1px solid transparent;
+  background: var(--glass-hover); box-shadow: inset 0 1px 0 var(--glass-edge);
+  color: inherit; font: inherit; cursor: pointer;
+}
+.strip-btn:hover:not(:disabled) { background: var(--glass-on); }
+.strip-btn:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
+.strip-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.strip-btn.stop { border-color: var(--danger); color: var(--st-error); background: color-mix(in srgb, var(--danger) 14%, transparent); min-width: 96px; }
+.strip-btn.stop:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 24%, transparent); }
+.strip-chip {
+  padding: 2px 10px; border-radius: var(--r-pill); border: none; font: inherit; font-size: 12px; color: inherit; cursor: pointer;
+}
+.strip-chip.green { background: color-mix(in srgb, var(--st-running) 25%, transparent); }
+.strip-chip.red { background: color-mix(in srgb, var(--danger) 30%, transparent); }
+.strip-panel {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 40;
+  padding: 8px 14px; font-size: 12px; line-height: 1.5;
+  background: var(--modal-fill); border: 1px solid var(--glass-line); border-radius: var(--r-card);
+  box-shadow: inset 0 1px 0 var(--glass-edge), var(--card-shadow);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+}
+
+/* ── The crash auto-resume's Start: a quiet line under the strip while it starts ── */
+.strip-resume {
+  flex: none; margin: 6px 10px 0; padding: 0 14px;
+  font-size: 12px; opacity: 0.8; overflow-wrap: anywhere;
+}
+
+/* ── A run that refused to start: a red line under the strip ── */
+.start-refused {
+  display: flex; align-items: flex-start; gap: 8px; flex: none;
+  margin: 6px 10px 0; padding: 6px 12px; border-radius: var(--r-input); font-size: 12px;
+  background: color-mix(in srgb, var(--danger) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+  color: var(--st-error);
+}
+.start-refused-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.start-refused-rest { margin: 4px 0 0; padding-left: 16px; }
+.start-refused button {
+  background: none; border: none; padding: 0; font: inherit; color: inherit; cursor: pointer;
+}
+.start-refused .start-refused-more { text-decoration: underline; margin-left: 6px; }
+
+/* ── Project tabs: pills over the strip ── */
+.tabs-row {
+  display: flex; align-items: center; gap: 4px; flex: none;
+  padding: 6px 10px;
+}
+.tabs-scroll {
+  display: flex; align-items: center; gap: 4px; flex: 0 1 auto; min-width: 0;
+  overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+}
+.tabs-scroll::-webkit-scrollbar { display: none; }
+.tabs-tab {
+  display: flex; align-items: center; gap: 6px; padding: 5px 12px;
+  border: none; border-radius: var(--r-pill);
+  background: transparent; font-size: 12px; cursor: pointer;
+  user-select: none; touch-action: none;
+}
+.tabs-scroll .tabs-tab { flex: 1 1 160px; min-width: 120px; max-width: 200px; transition: transform 0.12s; }
+.tabs-scroll .tabs-tab.dragging { transition: none; z-index: 2; opacity: 0.9; cursor: grabbing; }
+.tabs-tab:hover { background: var(--glass-panel); }
+/* Selected: a white-alpha pill with a bright top edge. */
+.tabs-tab.on { background: var(--glass-on); box-shadow: inset 0 1px 0 var(--glass-edge); font-weight: 600; }
+.tabs-pin { flex: none; padding: 5px 9px; }
+.tabs-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabs-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex: none; background: color-mix(in srgb, var(--text-3) 55%, transparent); }
+.tabs-dot.red { background: var(--danger); }
+.tabs-dot.green { background: var(--st-running); }
+.tabs-dot.grey { background: color-mix(in srgb, var(--text-3) 55%, transparent); }
+.tabs-x { background: none; border: none; border-radius: var(--r-pill); color: inherit; opacity: 0.5; font-size: 10px; padding: 0 2px; cursor: pointer; }
+.tabs-x:hover { opacity: 1; }
+.tabs-plus-wrap { position: relative; flex: none; }
+.tabs-plus {
+  position: relative; background: none; border: none; border-radius: var(--r-pill); color: inherit; opacity: 0.7;
+  padding: 4px 8px; font-size: 14px; cursor: pointer;
+}
+.tabs-plus:hover { opacity: 1; background: var(--glass-panel); }
+.tabs-plus-dot { position: absolute; top: 3px; right: 3px; }
+.tabs-menu {
+  position: absolute; top: 100%; left: 0; z-index: 50; min-width: 180px; margin-top: 2px;
+  padding: 4px; background: var(--modal-fill); border: 1px solid var(--glass-line); border-radius: var(--r-card);
+  box-shadow: inset 0 1px 0 var(--glass-edge), var(--card-shadow);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.tabs-menu-item {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 10px; border: none; border-radius: var(--r-pill);
+  background: transparent; color: inherit; font: inherit; font-size: 12px; text-align: left; cursor: pointer;
+}
+.tabs-menu-item:hover { background: var(--glass-hover); }
+.tabs-menu-empty { padding: 6px 8px; font-size: 12px; opacity: 0.7; }
+
+/* Settings screen */
+.settings-screen-root { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+.settings-screen-switch { display: flex; gap: 0; padding: 12px 32px 0; }
+/* General | <project>: one pill split in two; the chosen half is the selected pill look. */
+.settings-screen-seg {
+  padding: 5px 14px; border: 1px solid var(--glass-line); background: var(--glass-panel); color: inherit; font: inherit; font-size: 12px; cursor: pointer;
+}
+.settings-screen-seg:first-child { border-radius: var(--r-pill) 0 0 var(--r-pill); }
+.settings-screen-seg:last-child { border-radius: 0 var(--r-pill) var(--r-pill) 0; border-left: none; }
+.settings-screen-seg:hover:not(:disabled):not(.active) { background: var(--glass-hover); }
+.settings-screen-seg.active { background: var(--glass-on); box-shadow: inset 0 1px 0 var(--glass-edge); font-weight: 600; }
+.settings-screen-seg:disabled { opacity: 0.45; cursor: not-allowed; }
+.settings-screen-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.settings-screen-back { margin-bottom: 12px; }
+.settings-screen-config { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.settings-screen-config > .settings-screen-back { flex: none; align-self: flex-start; margin: 12px 32px 0; }
+.settings-screen-row {
+  display: flex; align-items: center; gap: 8px; padding: 10px 12px; margin-bottom: 8px;
+  border: 1px solid var(--glass-line); border-radius: var(--r-card);
+  background: var(--card-fill); box-shadow: inset 0 1px 0 var(--glass-edge);
+}
+.settings-screen-row-main { flex: 1; min-width: 0; }
+.settings-screen-row-title { font-weight: 600; }
+.settings-screen-row-path { font-size: 11px; opacity: 0.6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.settings-screen-marks { display: flex; gap: 10px; font-size: 11px; margin-top: 4px; }
+.settings-screen-marks .on { color: var(--st-running); }
+.settings-screen-marks .off { opacity: 0.6; }
+.settings-screen-remove { margin-top: 24px; background: transparent; color: var(--st-error); border: 1px solid var(--danger); border-radius: var(--r-pill); padding: 6px 12px; cursor: pointer; }
+.settings-screen-remove:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 14%, transparent); }
+.settings-screen-remove:disabled { opacity: 0.45; cursor: not-allowed; }
+
+
+/* The moving indicator before a running task's notice in the status strip. */
+.strip-spinner { display: inline-block; vertical-align: -2px; margin-right: 6px; width: 12px; height: 12px; box-sizing: border-box; border: 2px solid var(--glass-line); border-top-color: var(--accent); border-radius: 50%; animation: strip-spin 0.8s linear infinite; }
+@keyframes strip-spin { to { transform: rotate(360deg); } }
+
+/* ── Working line: overlays the strip's bottom edge, takes no space ── */
+.busy-anchor { position: relative; height: 0; flex: none; z-index: 5; }
+/* The line carries the title and is an 8 px transparent hover area (2 px visible track at its top);
+   absolute, so nothing moves. It runs along the straight part of the strip pill's bottom edge
+   (the strip's 10px inset plus its 18px end curve on each side). */
+.busy-line { position: absolute; left: 28px; right: 28px; top: -2px; height: 8px; }
+.busy-track {
+  position: absolute; left: 0; right: 0; top: 0; height: 2px;
+  overflow: hidden; border-radius: var(--r-pill); background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.busy-seg {
+  position: absolute; top: 0; bottom: 0; width: 25%;
+  background: var(--accent);
+  animation: busy-slide 1.4s linear infinite;
+}
+@keyframes busy-slide {
+  from { left: 100%; }
+  to { left: -25%; }
+}
+/* The counter ("Tickets 5 / 12"): the strip's meta text size and opacity, right-aligned just
+   under the strip's edge, so it never sits on the strip's buttons; absolute and click-through,
+   so nothing moves and nothing is blocked. */
+.busy-count {
+  position: absolute; top: 8px; right: 24px; padding: 0 8px; border-radius: var(--r-pill);
+  font-size: 12px; line-height: 16px; white-space: nowrap; opacity: 0.8;
+  background: var(--modal-fill); pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .busy-seg { animation: none; left: 0; width: 100%; opacity: 0.5; }
+}

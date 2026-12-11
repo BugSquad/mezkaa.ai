@@ -1,0 +1,2 @@
+# Claude Code writes .claude/ folders in its working directory; a change there must not relaunch `tauri dev`.
+.claude/

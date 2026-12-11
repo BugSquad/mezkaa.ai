@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.lumen.FooTest" tests="4" skipped="1" failures="1" errors="1" timestamp="2026-10-24T10:00:00" hostname="h" time="0.05">
+  <properties/>
+  <testcase name="passes" classname="org.lumen.FooTest" time="0.001"/>
+  <testcase name="fails" classname="org.lumen.FooTest" time="0.002">
+    <failure message="expected:&lt;1&gt; but was:&lt;2&gt;" type="java.lang.AssertionError">java.lang.AssertionError: expected:&lt;1&gt; but was:&lt;2&gt;
+	at org.lumen.FooTest.fails(FooTest.kt:10)
+</failure>
+  </testcase>
+  <testcase name="blowsUp" classname="org.lumen.FooTest" time="0.002">
+    <error message="boom" type="java.lang.IllegalStateException">java.lang.IllegalStateException: boom
+	at org.lumen.FooTest.blowsUp(FooTest.kt:15)
+</error>
+  </testcase>
+  <testcase name="skipped" classname="org.lumen.FooTest" time="0.0">
+    <skipped/>
+  </testcase>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

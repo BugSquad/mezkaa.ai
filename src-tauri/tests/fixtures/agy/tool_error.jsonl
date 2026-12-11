@@ -1,0 +1,6 @@
+{"event":"init","conversation_id":"conv-1","init":{"model":"gemini-4-hydrogen-low","cwd":"/work/wt","tools":["a","b"],"permission_mode":"request-review"}}
+{"event":"step_update","step_update":{"conversation_id":"conv-1","step_index":1,"state":"ACTIVE","step_type":"tool","tool_name":"read_file","tool_info":{"name":"read_file","parameters":{"Path":"/secret/k"}}}}
+{"event":"step_update","step_update":{"conversation_id":"conv-1","step_index":1,"state":"ERROR","step_type":"tool","tool_name":"read_file","tool_info":{"name":"read_file","parameters":{"Path":"/secret/k"},"error":{"type":"TOOL_ERROR","message":"Permission denied for read_file(/secret/k). Matches user-configured deny rule.\nSecond line"}}}}
+{"event":"step_update","step_update":{"conversation_id":"conv-1","step_index":2,"state":"ACTIVE","step_type":"agent_response","text_delta":"I could not read it."}}
+{"event":"step_update","step_update":{"conversation_id":"conv-1","step_index":2,"state":"DONE","step_type":"agent_response","text_delta":"\n"}}
+{"event":"result","result":{"conversation_id":"conv-1","status":"SUCCESS","response":"I could not read it.\n","duration_seconds":2.0,"num_turns":1,"usage":{"input_tokens":10,"output_tokens":5,"thinking_tokens":0,"cache_read_tokens":0,"total_tokens":15}}}

@@ -1,0 +1,7 @@
+{"type":"thread.started","thread_id":"x"}
+{"type":"item.completed","item":{"id":"x","type":"error","message":"Codex is ignoring 1 unrecognized configuration setting. Check for typos or deprecated settings.\n  user (x): `x` is ignored."}}
+{"type":"item.completed","item":{"id":"x","type":"error","message":"Codex is ignoring 1 unrecognized configuration setting. Check for typos or deprecated settings.\n  user (x): `x` is ignored."}}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"x","type":"agent_message","text":"I'll check the export code.\nOne moment."}}
+{"type":"item.completed","item":{"id":"x","type":"agent_message","text":"It exports CSV."}}
+{"type":"turn.completed","usage":{"input_tokens":100,"cached_input_tokens":0,"cache_write_input_tokens":0,"output_tokens":10,"reasoning_output_tokens":0}}

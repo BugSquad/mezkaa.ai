@@ -1,0 +1,28 @@
+/* Spacing between this section's parts comes from the form layout classes in
+   App.css (.form-stack, .form-group, .form-actions); nothing here sets a margin. */
+.tg-steps { padding-left: 20px; }
+.tg-steps li + li { margin-top: 4px; }
+.tg-token-row { display: flex; gap: 10px; align-items: center; }
+.tg-token-row input { flex: 1; max-width: 360px; }
+.tg-link {
+  display: block;
+  padding: 8px 10px;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 0.8rem;
+  word-break: break-all;
+  user-select: text;
+  -webkit-user-select: text;
+  background: var(--well);
+  border: 1px solid var(--glass-line);
+  border-radius: var(--r-input);
+}
+.tg-error { color: var(--st-error); font-size: 0.8rem; }
+.tg-status { display: flex; align-items: center; gap: 8px; }
+.tg-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--st-running);
+}
+.tg-answer { font-size: 0.8rem; white-space: pre-wrap; }

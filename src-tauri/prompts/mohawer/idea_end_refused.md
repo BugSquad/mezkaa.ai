@@ -1,0 +1,1 @@
+The user typed $project-end to finish the brainstorm, but these stops are still open: {{open_stops}}. Tell them plainly that the brainstorm is not finished, name the open stops, and ask about the first one. Ask about the next ones in later turns.

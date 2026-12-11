@@ -1,0 +1,1 @@
+The user paused idea mode earlier and has just typed $project-start to pick up where they left off. Welcome them back in one short line. Then play back, in two or three lines, what is settled so far, from the stops above and the conversation. Then ask about the most useful open stop, one question only.

@@ -1,0 +1,28 @@
+   Compiling demo v0.1.0 (/work/demo)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.20s
+     Running unittests src/lib.rs (target/debug/deps/demo-abc123)
+
+running 3 tests
+test tests::passes ... ok
+test tests::fails_one ... FAILED
+test tests::fails_two ... FAILED
+
+failures:
+
+---- tests::fails_one stdout ----
+thread 'tests::fails_one' panicked at src/lib.rs:10:9:
+assertion failed: false
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- tests::fails_two stdout ----
+thread 'tests::fails_two' panicked at src/lib.rs:15:9:
+boom
+
+
+failures:
+    tests::fails_one
+    tests::fails_two
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--lib`

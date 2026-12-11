@@ -1,0 +1,13 @@
+{
+  "component": "uitest-project",
+  "repo": "example--org/trip-notes",
+  "url": "https://github.com/example--org/trip-notes/pull/7",
+  "base": "main",
+  "incomplete": false,
+  "tickets": [
+    {
+      "id": "UIT-4",
+      "title": "Attach a photo to a note"
+    }
+  ]
+}

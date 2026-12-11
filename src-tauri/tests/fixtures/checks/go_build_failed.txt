@@ -1,0 +1,4 @@
+# lumen-admin/internal/x
+internal/x/a.go:3:2: undefined: y
+FAIL	lumen-admin/internal/x [build failed]
+FAIL

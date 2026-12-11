@@ -1,0 +1,20 @@
+# The /verify-ui test project: one component, Markdown stories, no check
+# commands, no remote. Fixed content, so every run starts the same.
+schema_version = 2
+name = "uitest-project"
+
+[story_source]
+kind = "markdown"
+
+[figma]
+file_key = ""
+
+# `config::validate` refuses an empty list. Nothing reads this list to pick an
+# engine (roles come from Settings), and the UI test copy refuses every run.
+[engines]
+enabled = ["claude"]
+
+[budgets]
+max_usd = 0.0
+max_iterations = 3
+max_wall_clock_mins = 0

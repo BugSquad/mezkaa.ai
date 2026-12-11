@@ -1,0 +1,1068 @@
+{
+  "roadmap": {
+    "understanding": {
+      "product": {
+        "text": "Trip Notes lets a traveller keep short, dated notes for each trip, with an optional photo, and keeps working without a connection.",
+        "yours": false
+      },
+      "users": {
+        "text": "People who travel a few times a year and write on their phone while walking around: they want a note saved in two taps, wherever they are.",
+        "yours": false
+      },
+      "today": [
+        {
+          "id": "u-1",
+          "text": "A traveller can create a trip with a name and a city.",
+          "why": "",
+          "basis": "",
+          "yours": false,
+          "fresh": false
+        },
+        {
+          "id": "u-2",
+          "text": "A note is written and saved on the device without a connection.",
+          "why": "",
+          "basis": "",
+          "yours": false,
+          "fresh": false
+        },
+        {
+          "id": "u-3",
+          "text": "A note can carry one photo, shown as a thumbnail under its text.",
+          "why": "",
+          "basis": "",
+          "yours": true,
+          "fresh": false
+        },
+        {
+          "id": "u-4",
+          "text": "Trips are listed newest first on the home screen.",
+          "why": "",
+          "basis": "",
+          "yours": false,
+          "fresh": false
+        }
+      ],
+      "missing": [
+        {
+          "id": "u-5",
+          "text": "There is no way to find an old trip except by scrolling.",
+          "why": "The home screen grows with every trip.",
+          "basis": "src/trips/TripList.tsx renders every trip in one list.",
+          "yours": false,
+          "fresh": false
+        },
+        {
+          "id": "u-6",
+          "text": "Nothing leaves the app: a trip's notes cannot be exported or shared.",
+          "why": "Travellers ask for their notes after the trip.",
+          "basis": "src/export/exportTrip.ts is a stub that writes nothing.",
+          "yours": false,
+          "fresh": false
+        }
+      ],
+      "limits": [
+        {
+          "id": "u-7",
+          "text": "A note holds one photo at most.",
+          "why": "",
+          "basis": "",
+          "yours": false,
+          "fresh": false
+        },
+        {
+          "id": "u-8",
+          "text": "Sync sends whole notes; two devices that edit the same note overwrite each other.",
+          "why": "",
+          "basis": "",
+          "yours": false,
+          "fresh": true
+        }
+      ],
+      "questions": [
+        {
+          "id": "u-9",
+          "text": "Is the app meant for one traveller per device, or should a trip be shared with a companion?",
+          "assumed": "One traveller per device.",
+          "answer": "One traveller. Sharing is not planned this year."
+        },
+        {
+          "id": "u-10",
+          "text": "Which export format do travellers expect from the app?",
+          "assumed": "A plain text file with one note per section.",
+          "answer": "Plain text first, then CSV."
+        }
+      ],
+      "removed": [],
+      "next_id": 11
+    },
+    "features": [
+      {
+        "id": "f-1",
+        "title": "Keep notes safe when the connection drops mid-sync",
+        "kind": "feature",
+        "what": "Give every queued note a retry count and a visible state, so a note that cannot sync is shown to the traveller instead of blocking the notes behind it.",
+        "why": "A failed note stays at the head of the queue and is retried at every start. The traveller never learns that later notes are held back. Fixing it makes the offline promise true. It also removes the most likely cause of lost notes.",
+        "evidence": [
+          {
+            "type": "path",
+            "component": "project",
+            "path": "src/sync/offlineQueue.ts"
+          },
+          {
+            "type": "finding",
+            "id": "code-2",
+            "lens": "code",
+            "title": "The offline queue has no retry limit"
+          },
+          {
+            "type": "ticket",
+            "id": "UIT-3",
+            "title": "Save a note while offline"
+          },
+          {
+            "type": "understanding",
+            "id": "u-2",
+            "text": "A note is written and saved on the device without a connection."
+          },
+          {
+            "type": "direction"
+          }
+        ],
+        "builds_on": [
+          "src/sync/offlineQueue.ts"
+        ],
+        "priority": "must",
+        "size": "M",
+        "impact": "high",
+        "horizon": "now",
+        "components": [
+          "project"
+        ],
+        "depends_on": [],
+        "related_tickets": [
+          "UIT-3"
+        ],
+        "decision": "kept",
+        "yours": [],
+        "by_user": false,
+        "fresh": false,
+        "objections": [],
+        "exists_warning": false,
+        "tickets": [
+          {
+            "key": "retry-count",
+            "title": "Show the trip's dates on its card",
+            "type": "feature",
+            "component": "project",
+            "estimate": "S",
+            "depends_on": [],
+            "user_story": "As a traveller, I want a note that fails to sync to be retried a limited number of times, so that one bad note does not hold up the others.",
+            "context": "The offline queue retries the note at its head at every start and never gives up. Notes behind it wait forever.",
+            "requirements": [
+              "Each queued note stores a retry count.",
+              "A note that failed three times is marked as failed and skipped."
+            ],
+            "acceptance": [
+              "Given a note that cannot sync, when the app starts three times, then the note is marked failed.",
+              "Given a failed note at the head, when the app syncs, then the notes behind it are sent."
+            ],
+            "references": [
+              "src/sync/offlineQueue.ts"
+            ],
+            "ui_notes": "",
+            "data_contract": "",
+            "large": false,
+            "edited": false
+          },
+          {
+            "key": "show-state",
+            "title": "Save a note while offline",
+            "type": "ui",
+            "component": "project",
+            "estimate": "M",
+            "depends_on": [
+              "retry-count"
+            ],
+            "user_story": "As a traveller, I want to see which notes are waiting or failed to sync.",
+            "context": "A note that cannot sync is invisible today; the traveller learns of it only when notes are missing elsewhere.",
+            "requirements": [
+              "The note list shows a small state mark for waiting and for failed notes.",
+              "A failed note offers a Retry action."
+            ],
+            "acceptance": [
+              "Given a failed note, when I open the trip, then its row shows the failed mark.",
+              "Given a failed note, when I press Retry, then it is queued again."
+            ],
+            "references": [
+              "src/notes/NoteEditor.tsx",
+              "src/sync/syncNotes.ts"
+            ],
+            "ui_notes": "A mark at the right end of the row, grey for waiting and red for failed.",
+            "data_contract": "",
+            "large": false,
+            "edited": false
+          },
+          {
+            "key": "rewrite-queue",
+            "title": "Rewrite the whole sync layer around a durable queue",
+            "type": "refactor",
+            "component": "project",
+            "estimate": "L",
+            "depends_on": [
+              "retry-count"
+            ],
+            "user_story": "As a maintainer, I want one durable queue under both save paths.",
+            "context": "The editor and the background sync each keep their own copy of the queue rules. Merging them touches every save path, so the ticket is large.",
+            "requirements": [
+              "Both save paths write through one queue module.",
+              "The queue survives a crash between two writes."
+            ],
+            "acceptance": [
+              "Given a crash while syncing, when the app starts, then no queued note is lost."
+            ],
+            "references": [
+              "src/sync/offlineQueue.ts",
+              "src/sync/syncNotes.ts",
+              "src/notes/saveNote.ts"
+            ],
+            "ui_notes": "",
+            "data_contract": "queue(note_id, state, retries, last_error)",
+            "large": true,
+            "edited": false
+          }
+        ],
+        "tickets_left_out": [],
+        "tickets_note": "",
+        "tickets_failed": "",
+        "tickets_unchallenged": false,
+        "placed": [
+          {
+            "key": "retry-count",
+            "id": "UIT-2",
+            "component": "project",
+            "title": "Show the trip's dates on its card"
+          },
+          {
+            "key": "show-state",
+            "id": "UIT-3",
+            "component": "project",
+            "title": "Save a note while offline"
+          },
+          {
+            "key": "rewrite-queue",
+            "id": "UIT-9",
+            "component": "project",
+            "title": "Rewrite the whole sync layer around a durable queue"
+          }
+        ]
+      },
+      {
+        "id": "f-2",
+        "title": "Filter trips by tag",
+        "kind": "feature",
+        "what": "Let a traveller tag a trip and narrow the home list to one tag, remembering the last choice.",
+        "why": "The list grows with every trip and has no way to narrow it.",
+        "evidence": [
+          {
+            "type": "finding",
+            "id": "ux-1",
+            "lens": "ui_ux",
+            "title": "The trip list cannot be narrowed down"
+          },
+          {
+            "type": "ticket",
+            "id": "UIT-1",
+            "title": "Add a tag filter to the trip list"
+          },
+          {
+            "type": "understanding",
+            "id": "u-5",
+            "text": "There is no way to find an old trip except by scrolling."
+          }
+        ],
+        "builds_on": [],
+        "priority": "should",
+        "size": "S",
+        "impact": "medium",
+        "horizon": "now",
+        "components": [
+          "project"
+        ],
+        "depends_on": [],
+        "related_tickets": [
+          "UIT-1"
+        ],
+        "decision": "undecided",
+        "yours": [],
+        "by_user": false,
+        "fresh": false,
+        "objections": [],
+        "exists_warning": false,
+        "tickets": [],
+        "tickets_left_out": [],
+        "tickets_note": "",
+        "tickets_failed": "",
+        "tickets_unchallenged": false,
+        "placed": []
+      },
+      {
+        "id": "f-3",
+        "title": "Let a traveller restore a deleted note from a trash that keeps it for 30 days",
+        "kind": "feature",
+        "what": "Move a deleted note into a trash first. The trash lists each note with the day it will be removed and a Restore button, and a nightly job removes notes older than 30 days.",
+        "why": "A traveller who deletes a note by mistake loses it for good today. Notes are often written in a hurry, standing in a queue or walking, so a slip of the thumb is likely. A trash with a fixed lifetime is a pattern people already know from their mail and photos. It costs little storage because notes are small. It also lets the app delete in the background without asking for a confirmation every time.",
+        "evidence": [
+          {
+            "type": "path",
+            "component": "project",
+            "path": "src/notes/saveNote.ts"
+          },
+          {
+            "type": "understanding",
+            "id": "u-4",
+            "text": "Trips are listed newest first on the home screen."
+          }
+        ],
+        "builds_on": [
+          "src/notes/saveNote.ts"
+        ],
+        "priority": "should",
+        "size": "M",
+        "impact": "medium",
+        "horizon": "next",
+        "components": [
+          "project"
+        ],
+        "depends_on": [],
+        "related_tickets": [],
+        "decision": "undecided",
+        "yours": [],
+        "by_user": false,
+        "fresh": false,
+        "objections": [],
+        "exists_warning": false,
+        "tickets": [],
+        "tickets_left_out": [],
+        "tickets_note": "",
+        "tickets_failed": "",
+        "tickets_unchallenged": false,
+        "placed": []
+      },
+      {
+        "id": "f-4",
+        "title": "Export one trip's notes as a text file",
+        "kind": "feature",
+        "what": "Write a trip's notes, with their dates and places, into one plain text file the traveller can share from the phone's share sheet.",
+        "why": "The export screen exists as a stub and travellers ask for their notes after a trip.",
+        "evidence": [
+          {
+            "type": "path",
+            "component": "project",
+            "path": "src/export/exportTrip.ts"
+          },
+          {
+            "type": "ticket",
+            "id": "UIT-7",
+            "title": "Export a trip's notes"
+          },
+          {
+            "type": "understanding",
+            "id": "u-6",
+            "text": "Nothing leaves the app: a trip's notes cannot be exported or shared."
+          }
+        ],
+        "builds_on": [
+          "src/export/exportTrip.ts"
+        ],
+        "priority": "could",
+        "size": "M",
+        "impact": "medium",
+        "horizon": "later",
+        "components": [
+          "project"
+        ],
+        "depends_on": [
+          "f-1"
+        ],
+        "related_tickets": [
+          "UIT-7",
+          "UIT-3"
+        ],
+        "decision": "kept",
+        "yours": [],
+        "by_user": false,
+        "fresh": false,
+        "objections": [],
+        "exists_warning": false,
+        "tickets": [
+          {
+            "key": "export-text",
+            "title": "Export one trip's notes as a plain text file",
+            "type": "feature",
+            "component": "project",
+            "estimate": "M",
+            "depends_on": [],
+            "user_story": "As a traveller, I want to export a trip's notes as a text file, so that I can keep them after the trip.",
+            "context": "exportTrip.ts is a stub that writes nothing. Plain text comes first, CSV later.",
+            "requirements": [
+              "Write one section per note, with its date.",
+              "Offer the file through the share sheet."
+            ],
+            "acceptance": [
+              "Given a trip with three notes, when I export it, then the file holds three sections in date order."
+            ],
+            "references": [
+              "src/export/exportTrip.ts"
+            ],
+            "ui_notes": "",
+            "data_contract": "",
+            "large": false,
+            "edited": false
+          },
+          {
+            "key": "export-button",
+            "title": "Add an Export button to the trip screen",
+            "type": "ui",
+            "component": "project",
+            "estimate": "S",
+            "depends_on": [
+              "export-text"
+            ],
+            "user_story": "As a traveller, I want an Export button on a trip.",
+            "context": "The trip screen has no entry point for export.",
+            "requirements": [
+              "The trip screen's menu gets an Export item."
+            ],
+            "acceptance": [
+              "Given a trip, when I open its menu, then Export is listed."
+            ],
+            "references": [
+              "src/trips/TripList.tsx"
+            ],
+            "ui_notes": "",
+            "data_contract": "",
+            "large": false,
+            "edited": false
+          }
+        ],
+        "tickets_left_out": [],
+        "tickets_note": "",
+        "tickets_failed": "",
+        "tickets_unchallenged": false,
+        "placed": []
+      },
+      {
+        "id": "f-5",
+        "title": "Share a trip with a travelling companion",
+        "kind": "feature",
+        "what": "Invite one other person to read and add notes to the same trip.",
+        "why": "Travelling pairs often write about the same days.",
+        "evidence": [
+          {
+            "type": "understanding",
+            "id": "u-8",
+            "text": "Sync sends whole notes; two devices that edit the same note overwrite each other."
+          }
+        ],
+        "builds_on": [],
+        "priority": "could",
+        "size": "L",
+        "impact": "low",
+        "horizon": "later",
+        "components": [
+          "project"
+        ],
+        "depends_on": [],
+        "related_tickets": [],
+        "decision": "dropped",
+        "yours": [],
+        "by_user": false,
+        "fresh": false,
+        "objections": [],
+        "exists_warning": false,
+        "tickets": [],
+        "tickets_left_out": [],
+        "tickets_note": "",
+        "tickets_failed": "",
+        "tickets_unchallenged": false,
+        "placed": []
+      },
+      {
+        "id": "f-6",
+        "title": "Replace the two save paths with one",
+        "kind": "code",
+        "what": "Make the background sync save notes through the same function as the editor.",
+        "why": "The two paths repeat the same validation and drift apart over time.",
+        "evidence": [
+          {
+            "type": "finding",
+            "id": "code-1",
+            "lens": "code",
+            "title": "Notes are saved by two different code paths"
+          },
+          {
+            "type": "path",
+            "component": "project",
+            "path": "src/sync/syncNotes.ts"
+          }
+        ],
+        "builds_on": [],
+        "priority": "should",
+        "size": "M",
+        "impact": "medium",
+        "horizon": "next",
+        "components": [
+          "project"
+        ],
+        "depends_on": [],
+        "related_tickets": [],
+        "decision": "undecided",
+        "yours": [],
+        "by_user": false,
+        "fresh": false,
+        "objections": [
+          {
+            "kind": "duplicates",
+            "munazir": "This repeats the first feature in this list: both rebuild how a queued note reaches storage.",
+            "paths": [
+              "src/sync/offlineQueue.ts"
+            ],
+            "other": "Keep notes safe when the connection drops mid-sync",
+            "answer": "The two changes touch different files: this one merges two save functions, the other adds a retry state to the queue."
+          }
+        ],
+        "exists_warning": true,
+        "tickets": [],
+        "tickets_left_out": [],
+        "tickets_note": "",
+        "tickets_failed": "",
+        "tickets_unchallenged": false,
+        "placed": []
+      },
+      {
+        "id": "f-7",
+        "title": "Remind the traveller of notes that have no place",
+        "kind": "feature",
+        "what": "At the end of a day, offer to add a place to notes that were written without one.",
+        "why": "A note's place is what makes it easy to find later, and travellers skip it when typing quickly.",
+        "evidence": [
+          {
+            "type": "understanding",
+            "id": "u-7",
+            "text": "A note holds one photo at most."
+          }
+        ],
+        "builds_on": [],
+        "priority": "could",
+        "size": "S",
+        "impact": "low",
+        "horizon": "next",
+        "components": [
+          "project"
+        ],
+        "depends_on": [],
+        "related_tickets": [],
+        "decision": "undecided",
+        "yours": [],
+        "by_user": false,
+        "fresh": true,
+        "objections": [],
+        "exists_warning": false,
+        "tickets": [],
+        "tickets_left_out": [],
+        "tickets_note": "",
+        "tickets_failed": "",
+        "tickets_unchallenged": false,
+        "placed": []
+      },
+      {
+        "id": "f-8",
+        "title": "Add a dark mode for writing at night",
+        "kind": "feature",
+        "what": "Follow the phone's setting and darken the note editor and trip list.",
+        "why": "Travellers write in dim rooms.",
+        "evidence": [
+          {
+            "type": "user"
+          }
+        ],
+        "builds_on": [],
+        "priority": "could",
+        "size": "M",
+        "impact": "low",
+        "horizon": "next",
+        "components": [
+          "project"
+        ],
+        "depends_on": [],
+        "related_tickets": [],
+        "decision": "kept",
+        "yours": [
+          "title",
+          "what"
+        ],
+        "by_user": true,
+        "fresh": false,
+        "objections": [],
+        "exists_warning": false,
+        "tickets": [],
+        "tickets_left_out": [],
+        "tickets_note": "",
+        "tickets_failed": "",
+        "tickets_unchallenged": false,
+        "placed": []
+      },
+      {
+        "id": "f-9",
+        "title": "Encrypt the notes stored on the device",
+        "kind": "security",
+        "what": "Encrypt each note before it is written to the device's storage and keep the key in the system's keychain.",
+        "why": "Notes are stored as plain JSON and often name hotels and dates.",
+        "evidence": [
+          {
+            "type": "path",
+            "component": "project",
+            "path": "src/storage/noteStore.ts"
+          },
+          {
+            "type": "finding",
+            "id": "sec-1",
+            "lens": "security",
+            "title": "Notes are stored on the device in plain text"
+          },
+          {
+            "type": "ticket",
+            "id": "UIT-5",
+            "title": "Fix the note editor losing the cursor"
+          },
+          {
+            "type": "understanding",
+            "id": "u-1",
+            "text": "A traveller can create a trip with a name and a city."
+          },
+          {
+            "type": "direction"
+          },
+          {
+            "type": "user"
+          }
+        ],
+        "builds_on": [
+          "src/storage/noteStore.ts"
+        ],
+        "priority": "must",
+        "size": "L",
+        "impact": "high",
+        "horizon": "now",
+        "components": [
+          "project"
+        ],
+        "depends_on": [],
+        "related_tickets": [],
+        "decision": "undecided",
+        "yours": [
+          "priority"
+        ],
+        "by_user": false,
+        "fresh": false,
+        "objections": [],
+        "exists_warning": false,
+        "tickets": [],
+        "tickets_left_out": [],
+        "tickets_note": "",
+        "tickets_failed": "",
+        "tickets_unchallenged": false,
+        "placed": []
+      }
+    ],
+    "left_out": [
+      {
+        "title": "Real-time editing of one note by two people",
+        "check": "Left out: sharing is not planned this year, as the traveller answered in the understanding."
+      },
+      {
+        "title": "A web version of the app",
+        "check": "Left out: no web code exists in the project and nothing in the direction asks for one."
+      }
+    ],
+    "unused": [
+      {
+        "finding": {
+          "id": "ux-2",
+          "lens": "ui_ux",
+          "component": "project",
+          "title": "A photo has no preview before it is attached",
+          "what": "src/photos/attachPhoto.ts attaches the picked photo at once; the thumbnail shows only afterwards.",
+          "why": "A wrong photo is noticed after it is saved.",
+          "paths": [
+            "src/photos/attachPhoto.ts",
+            "src/notes/NoteEditor.tsx"
+          ],
+          "effort": "S",
+          "weight": "low"
+        },
+        "reason": "A preview would be nice, but no feature on this roadmap touches the photo flow."
+      },
+      {
+        "finding": {
+          "id": "docs-1",
+          "lens": "docs",
+          "component": "project",
+          "title": "The README does not say how offline sync works",
+          "what": "README.md describes the install and the screens, not when a note leaves the device or what happens on a conflict.",
+          "why": "A new contributor has to read src/sync to learn the one rule travellers ask about most.",
+          "paths": [
+            "README.md",
+            "src/sync/syncNotes.ts"
+          ],
+          "effort": "S",
+          "weight": "low"
+        },
+        "reason": "A documentation fix on its own is too small for a roadmap feature."
+      },
+      {
+        "finding": {
+          "id": "qual-1",
+          "lens": "quality",
+          "component": "project",
+          "title": "The note editor's tests do not cover a background save",
+          "what": "tests/NoteEditor.test.tsx covers typing and saving by hand, not a save that arrives while the traveller types.",
+          "why": "The cursor-jump bug could come back unseen.",
+          "paths": [
+            "tests/NoteEditor.test.tsx",
+            "src/notes/NoteEditor.tsx"
+          ],
+          "effort": "S",
+          "weight": "medium"
+        },
+        "reason": "Better covered as part of the sync work than as a feature of its own."
+      }
+    ],
+    "notes": [
+      {
+        "kind": "not_challenged",
+        "reason": "Munazir's challenge could not be read, so the features are not checked by a second engine."
+      },
+      {
+        "kind": "lens_failed",
+        "lens": "performance",
+        "component": "project"
+      },
+      {
+        "kind": "findings_left_out",
+        "count": 2
+      }
+    ],
+    "direction": "Make the app dependable offline first; sharing can wait.",
+    "next_n": 10,
+    "generated_ms": 1795600000000
+  },
+  "generation": {
+    "status": {
+      "state": "done"
+    },
+    "direction": "Make the app dependable offline first; sharing can wait.",
+    "lenses": [
+      "code",
+      "ui_ux",
+      "docs",
+      "security",
+      "quality",
+      "performance"
+    ],
+    "rows": [
+      {
+        "stage": "study",
+        "component": "project",
+        "label": "Survey",
+        "engine": "claude",
+        "state": {
+          "state": "done",
+          "secs": 214
+        }
+      },
+      {
+        "stage": "study",
+        "component": "project",
+        "label": "Code improvements",
+        "engine": "claude",
+        "state": {
+          "state": "done",
+          "secs": 388
+        }
+      },
+      {
+        "stage": "study",
+        "component": "project",
+        "label": "UI/UX",
+        "engine": "claude",
+        "state": {
+          "state": "done",
+          "secs": 302
+        }
+      },
+      {
+        "stage": "study",
+        "component": "project",
+        "label": "Documentation",
+        "engine": "claude",
+        "state": {
+          "state": "done",
+          "secs": 171
+        }
+      },
+      {
+        "stage": "study",
+        "component": "project",
+        "label": "Security",
+        "engine": "claude",
+        "state": {
+          "state": "done",
+          "secs": 265
+        }
+      },
+      {
+        "stage": "study",
+        "component": "project",
+        "label": "Code quality",
+        "engine": "claude",
+        "state": {
+          "state": "done",
+          "secs": 240
+        }
+      },
+      {
+        "stage": "understanding",
+        "component": "",
+        "label": "Understanding",
+        "engine": "codex",
+        "state": {
+          "state": "done",
+          "secs": 96
+        }
+      },
+      {
+        "stage": "features",
+        "component": "",
+        "label": "Draft",
+        "engine": "codex",
+        "state": {
+          "state": "done",
+          "secs": 143
+        }
+      },
+      {
+        "stage": "features",
+        "component": "",
+        "label": "Munazir's challenge",
+        "engine": "claude",
+        "state": {
+          "state": "done",
+          "secs": 88
+        }
+      },
+      {
+        "stage": "features",
+        "component": "",
+        "label": "Ruling",
+        "engine": "codex",
+        "state": {
+          "state": "done",
+          "secs": 52
+        }
+      }
+    ],
+    "understood": true,
+    "draft": null,
+    "challenge": null,
+    "challenge_failed": null,
+    "started_ms": 1795598400000
+  },
+  "studies": [
+    {
+      "component": "project",
+      "root": "/Users/tester/trip-notes",
+      "commit": "3f9a1c2e0b7d4a58c1e6f2b9d0a7c4e81b3f5a6d",
+      "survey": {
+        "summary": "Trip Notes is a mobile app for writing short notes during a trip. Notes belong to a trip, can carry one photo, and are saved on the device first and synced when the phone is online.",
+        "stack": "TypeScript, React Native, SQLite for local storage, a small REST backend for sync.",
+        "capabilities": [
+          {
+            "name": "Trips",
+            "what": "Create a trip with a name and a city and open it straight away.",
+            "paths": [
+              "src/trips/TripList.tsx",
+              "src/trips/createTrip.ts"
+            ]
+          },
+          {
+            "name": "Notes",
+            "what": "Write, edit and delete a note inside a trip.",
+            "paths": [
+              "src/notes/NoteEditor.tsx",
+              "src/notes/saveNote.ts"
+            ]
+          },
+          {
+            "name": "Offline sync",
+            "what": "Keep notes on the device and send them when a connection returns.",
+            "paths": [
+              "src/sync/offlineQueue.ts",
+              "src/sync/syncNotes.ts"
+            ]
+          },
+          {
+            "name": "Photos",
+            "what": "Attach one photo to a note and show it as a thumbnail.",
+            "paths": [
+              "src/photos/attachPhoto.ts"
+            ]
+          }
+        ],
+        "unfinished": [
+          {
+            "what": "Exporting a trip's notes: a stub screen exists but writes nothing.",
+            "paths": [
+              "src/export/exportTrip.ts"
+            ]
+          }
+        ],
+        "tests": "Jest tests cover the trip and note screens; the sync layer has none.",
+        "docs": "A README with install steps and a screen list; no description of the sync rules."
+      },
+      "survey_dropped": 0,
+      "lenses": {
+        "code": {
+          "state": "done",
+          "findings": [
+            {
+              "id": "code-1",
+              "lens": "code",
+              "component": "project",
+              "title": "Notes are saved by two different code paths",
+              "what": "The editor saves through src/notes/saveNote.ts, while the background sync writes notes through src/sync/syncNotes.ts with its own copy of the validation.",
+              "why": "A rule changed in one path is easy to forget in the other, which is how a note can end up saved without its trip.",
+              "paths": [
+                "src/notes/saveNote.ts",
+                "src/sync/syncNotes.ts"
+              ],
+              "effort": "M",
+              "weight": "medium"
+            },
+            {
+              "id": "code-2",
+              "lens": "code",
+              "component": "project",
+              "title": "The offline queue has no retry limit",
+              "what": "A note that fails to sync stays at the head of src/sync/offlineQueue.ts and is retried at every start, with nothing that gives up or tells the traveller.",
+              "why": "One bad note can hold every later note back.",
+              "paths": [
+                "src/sync/offlineQueue.ts"
+              ],
+              "effort": "S",
+              "weight": "high"
+            }
+          ],
+          "dropped": 0
+        },
+        "ui_ux": {
+          "state": "done",
+          "findings": [
+            {
+              "id": "ux-1",
+              "lens": "ui_ux",
+              "component": "project",
+              "title": "The trip list cannot be narrowed down",
+              "what": "src/trips/TripList.tsx shows every trip in one scrolling list, newest first, with no search and no tag.",
+              "why": "A traveller with forty trips scrolls to find last spring's weekend.",
+              "paths": [
+                "src/trips/TripList.tsx"
+              ],
+              "effort": "S",
+              "weight": "medium"
+            },
+            {
+              "id": "ux-2",
+              "lens": "ui_ux",
+              "component": "project",
+              "title": "A photo has no preview before it is attached",
+              "what": "src/photos/attachPhoto.ts attaches the picked photo at once; the thumbnail shows only afterwards.",
+              "why": "A wrong photo is noticed after it is saved.",
+              "paths": [
+                "src/photos/attachPhoto.ts",
+                "src/notes/NoteEditor.tsx"
+              ],
+              "effort": "S",
+              "weight": "low"
+            }
+          ],
+          "dropped": 0
+        },
+        "docs": {
+          "state": "done",
+          "findings": [
+            {
+              "id": "docs-1",
+              "lens": "docs",
+              "component": "project",
+              "title": "The README does not say how offline sync works",
+              "what": "README.md describes the install and the screens, not when a note leaves the device or what happens on a conflict.",
+              "why": "A new contributor has to read src/sync to learn the one rule travellers ask about most.",
+              "paths": [
+                "README.md",
+                "src/sync/syncNotes.ts"
+              ],
+              "effort": "S",
+              "weight": "low"
+            }
+          ],
+          "dropped": 0
+        },
+        "security": {
+          "state": "done",
+          "findings": [
+            {
+              "id": "sec-1",
+              "lens": "security",
+              "component": "project",
+              "title": "Notes are stored on the device in plain text",
+              "what": "src/storage/noteStore.ts writes each note as JSON in the app's documents folder without encryption.",
+              "why": "A trip's notes often name hotels and dates; a lost phone shows them to whoever opens the file.",
+              "paths": [
+                "src/storage/noteStore.ts"
+              ],
+              "effort": "M",
+              "weight": "high"
+            }
+          ],
+          "dropped": 0
+        },
+        "quality": {
+          "state": "done",
+          "findings": [
+            {
+              "id": "qual-1",
+              "lens": "quality",
+              "component": "project",
+              "title": "The note editor's tests do not cover a background save",
+              "what": "tests/NoteEditor.test.tsx covers typing and saving by hand, not a save that arrives while the traveller types.",
+              "why": "The cursor-jump bug could come back unseen.",
+              "paths": [
+                "tests/NoteEditor.test.tsx",
+                "src/notes/NoteEditor.tsx"
+              ],
+              "effort": "S",
+              "weight": "medium"
+            }
+          ],
+          "dropped": 0
+        },
+        "performance": {
+          "state": "failed",
+          "reason": "The run ended at the 30-minute limit before its answer was complete."
+        }
+      }
+    }
+  ]
+}

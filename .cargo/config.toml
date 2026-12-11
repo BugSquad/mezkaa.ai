@@ -1,0 +1,5 @@
+# On macOS every binary that `cargo run` (and so `tauri dev`) or `cargo test` starts goes
+# through `tools/dev-sign/run.sh`, which signs the app with a fixed local certificate so the
+# Keychain's "Always Allow" survives rebuilds. Other binaries pass through unchanged.
+[target.'cfg(target_os = "macos")']
+runner = "tools/dev-sign/run.sh"

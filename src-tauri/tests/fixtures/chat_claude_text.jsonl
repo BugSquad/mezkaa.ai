@@ -1,0 +1,10 @@
+{"type":"system","subtype":"hook_started","hook_id":"x","hook_name":"SessionStart:startup","hook_event":"SessionStart","uuid":"x","session_id":"x"}
+{"type":"system","subtype":"init","cwd":"/proj/a","session_id":"x","tools":["Read","Glob","Grep"],"model":"x","permissionMode":"default","uuid":"x"}
+{"type":"stream_event","event":{"type":"message_start","message":{"model":"x","id":"x","type":"message","role":"assistant","content":[],"stop_reason":null,"usage":{"input_tokens":10,"output_tokens":1}}},"session_id":"x","parent_tool_use_id":null,"uuid":"x"}
+{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"The user wants a line about the sea."}},"session_id":"x","parent_tool_use_id":null,"uuid":"x","api_message_id":"x"}
+{"type":"stream_event","event":{"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"The "}},"session_id":"x","parent_tool_use_id":null,"uuid":"x","api_message_id":"x"}
+{"type":"stream_event","event":{"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"sea "}},"session_id":"x","parent_tool_use_id":null,"uuid":"x","api_message_id":"x"}
+{"type":"stream_event","event":{"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"is wide."}},"session_id":"x","parent_tool_use_id":null,"uuid":"x","api_message_id":"x"}
+{"type":"assistant","message":{"model":"x","id":"x","type":"message","role":"assistant","content":[{"type":"text","text":"The sea is wide."}],"stop_reason":null,"usage":{"input_tokens":10,"output_tokens":5}},"parent_tool_use_id":null,"session_id":"x","uuid":"x"}
+{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","rateLimitType":"five_hour"},"uuid":"x","session_id":"x"}
+{"type":"result","subtype":"success","is_error":false,"duration_ms":1500,"num_turns":1,"result":"The sea is wide.","stop_reason":"end_turn","terminal_reason":"completed","session_id":"x","total_cost_usd":0.01,"usage":{"input_tokens":10,"output_tokens":5},"permission_denials":[],"uuid":"x"}

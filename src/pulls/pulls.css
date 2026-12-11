@@ -1,0 +1,77 @@
+/* The content area is a flex row: without flex the screen is only as wide as its widest card. */
+.pulls { flex: 1; min-width: 0; padding: 16px 10px; overflow: auto; height: 100%; }
+.pulls-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.pulls-head h2 { margin: 0; font-size: 16px; }
+/* These buttons set their whole look: with none, the webview draws its own white button. */
+.pulls-head button, .pull-failed button { background: var(--glass-panel); color: var(--text-2); border: 1px solid var(--glass-line); border-radius: var(--r-pill); padding: 5px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+.pulls-head button:hover, .pull-failed button:hover { color: var(--text); background: var(--glass-hover); }
+/* The card's parts are spaced by its gap, not by their own margins. */
+.pull-card { border: 1px solid var(--glass-line); border-radius: var(--r-card); background: var(--card-fill); box-shadow: inset 0 1px 0 var(--glass-edge), var(--card-shadow); padding: 12px 14px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pull-card-head { display: flex; justify-content: space-between; }
+/* The app-wide .muted carries a 20px bottom margin for paragraphs; inside the card's flex rows it would
+   push every row apart. */
+.pull-card > *, .pull-card-head > strong, .pull-card .muted { margin: 0; }
+.pull-card-head { gap: 8px; }
+.pull-card-head > strong { min-width: 0; overflow-wrap: anywhere; }
+.pull-row { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; padding: 2px 0; }
+.pull-row .pull-comp { font-weight: 600; min-width: 80px; }
+.pull-link, .pull-id { background: none; border: none; padding: 0; color: var(--accent); cursor: pointer; font: inherit; text-decoration: underline; text-decoration-color: var(--link-line); text-underline-offset: 2px; }
+.pull-link:hover, .pull-id:hover { text-decoration-color: currentColor; }
+.pull-state-open { color: var(--st-running); }
+.pull-state-draft { color: var(--st-review); }
+.pull-state-merged { color: var(--st-done); }
+.pull-state-closed { color: var(--st-error); }
+.pull-state-muted { color: var(--text-3); }
+.pull-incomplete { color: var(--warn); }
+.pull-tickets { display: flex; gap: 10px; flex-wrap: wrap; }
+.pull-failed { border: 1px solid var(--st-error-solid); background-image: var(--tint-error); border-radius: var(--r-input); padding: 6px 8px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+/* The app-wide `.alert` has a top margin; inside a failed card's row it has none. */
+.pull-failed .alert { margin: 0; }
+
+/* The Feedback block under a card's tickets. Its own column and gap come from .fb-block; the sections
+   inside sit in the shared .form-group / .form-field / .form-actions. */
+.fb-block { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding-top: 10px; border-top: 1px solid var(--glass-line); }
+.fb-block > * { margin: 0; }
+.fb-block.fb-drop { outline: 2px dashed var(--accent); outline-offset: 4px; }
+.fb-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.fb-sub { font-size: 13px; }
+.muted-text { color: var(--text-3); font-size: 13px; overflow-wrap: anywhere; }
+.fb-note { color: var(--text-2); font-size: 13px; overflow-wrap: anywhere; }
+.fb-error { color: var(--st-error); font-size: 13px; overflow-wrap: anywhere; white-space: pre-wrap; }
+/* These buttons set their whole look: with none, the webview draws its own white button. */
+.fb-btn { background: var(--glass-panel); color: var(--text-2); border: 1px solid var(--glass-line); border-radius: var(--r-pill); padding: 5px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+.fb-btn:hover:not(:disabled) { color: var(--text); background: var(--glass-hover); }
+.fb-btn:disabled { opacity: 0.5; cursor: default; }
+.fb-btn-primary { color: var(--accent-text); background: var(--accent-grad); border-color: transparent; }
+.fb-btn-primary:hover:not(:disabled) { color: var(--accent-text); background: var(--accent-grad); filter: brightness(1.08); }
+.fb-link { background: none; border: none; padding: 0; color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; overflow-wrap: anywhere; min-width: 0; }
+.fb-link:hover { color: var(--accent); }
+.fb-round { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.fb-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 2px 8px; border: 1px solid var(--glass-line); border-radius: var(--r-pill); background: var(--glass-panel); font-size: 13px; overflow-wrap: anywhere; }
+.fb-x { background: none; border: none; padding: 0; color: var(--text-2); font: inherit; cursor: pointer; }
+.fb-ignored > summary { cursor: pointer; font-size: 13px; color: var(--text-2); }
+.fb-points { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.fb-round-points { padding-left: 16px; }
+.fb-ignored[open] > summary { padding-bottom: 10px; }
+/* A point is a row: head line (checkbox, who, where, actions), then its text and shots under the name. */
+.fb-point { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px 10px; background: var(--well); border: 1px solid var(--glass-line); border-radius: var(--r-input); }
+.fb-point-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; }
+.fb-check { flex: none; width: 14px; height: 14px; margin: 0; align-self: center; }
+.fb-who { flex: 1 1 10em; min-width: 0; font-size: 13px; color: var(--text-2); overflow-wrap: anywhere; }
+.fb-actions { flex: none; display: inline-flex; gap: 6px; }
+.fb-btn-sm { padding: 1px 8px; font-size: 12px; }
+.fb-point-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+/* The text lines up with the author's name, not the checkbox (14px box + 8px gap). */
+.fb-point-checked > .fb-point-body { padding-left: 22px; }
+.fb-shots { overflow-wrap: anywhere; }
+/* A reply's earlier thread text, above the reply: quieter, behind a rule, cut to three lines until the point is opened. */
+.fb-context { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-left: 8px; border-left: 2px solid var(--glass-line); margin-bottom: 2px; }
+.fb-context-text { font-size: 13px; color: var(--text-3); white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.fb-context[data-open="true"] > .fb-context-text { display: block; overflow: visible; -webkit-line-clamp: unset; }
+.fb-text, .fb-text-plain { font: inherit; font-size: 13px; color: var(--text); text-align: left; min-width: 0; }
+.fb-text { display: block; width: 100%; background: none; border: none; padding: 0; cursor: pointer; }
+.fb-text-span, .fb-text-plain { white-space: pre-wrap; overflow-wrap: anywhere; }
+.fb-text-span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.fb-text[data-open="true"] > .fb-text-span { display: block; overflow: visible; -webkit-line-clamp: unset; }
+.fb-textarea { width: 100%; box-sizing: border-box; resize: vertical; padding: 8px 10px; background: var(--well); border: 1px solid var(--glass-line); border-radius: var(--r-input); color: var(--text); font: inherit; font-size: 13px; line-height: 1.45; }
+.fb-textarea:focus { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }

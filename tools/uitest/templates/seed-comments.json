@@ -1,0 +1,131 @@
+{
+  "data": {
+    "viewer": {
+      "login": "mezkaa-test-owner"
+    },
+    "repository": {
+      "pullRequest": {
+        "state": "OPEN",
+        "isDraft": false,
+        "comments": {
+          "pageInfo": {
+            "hasPreviousPage": false
+          },
+          "nodes": [
+            {
+              "id": "IC_seed_1",
+              "author": {
+                "login": "maya-test",
+                "__typename": "User"
+              },
+              "body": "The thumbnail is cropped on the left. Please show the whole photo.",
+              "createdAt": "2026-11-20T10:00:00Z",
+              "url": "https://github.com/example--org/trip-notes/pull/7#issuecomment-1001"
+            },
+            {
+              "id": "IC_seed_2",
+              "author": {
+                "login": "build-helper",
+                "__typename": "Bot"
+              },
+              "body": "Build passed on 3 of 4 jobs. The Android job is still running.",
+              "createdAt": "2026-11-20T10:05:00Z",
+              "url": "https://github.com/example--org/trip-notes/pull/7#issuecomment-1002"
+            },
+            {
+              "id": "IC_seed_3",
+              "author": {
+                "login": "sam-test",
+                "__typename": "User"
+              },
+              "body": "The thumbnail loads the full-size photo before it scales it down, so a note with a large picture makes the list stutter while it scrolls. I measured it on a phone with forty notes and the list took close to two seconds to settle. Could the thumbnail be made once when the photo is attached and stored next to the note, so the list never decodes the original again?\n\nIt also keeps the old thumbnail when the photo is replaced, which looks like the same cause: the cache key is the note id, not the photo.",
+              "createdAt": "2026-11-20T11:30:00Z",
+              "url": "https://github.com/example--org/trip-notes/pull/7#issuecomment-1003"
+            }
+          ]
+        },
+        "reviews": {
+          "pageInfo": {
+            "hasPreviousPage": false
+          },
+          "nodes": [
+            {
+              "id": "PRR_seed_1",
+              "author": {
+                "login": "maya-test",
+                "__typename": "User"
+              },
+              "body": "Close. Two things before this can go in: the crop above, and the empty state when a note has no photo.",
+              "state": "CHANGES_REQUESTED",
+              "submittedAt": "2026-11-20T12:00:00Z",
+              "url": "https://github.com/example--org/trip-notes/pull/7#pullrequestreview-2001"
+            }
+          ]
+        },
+        "reviewThreads": {
+          "pageInfo": {
+            "hasPreviousPage": false
+          },
+          "nodes": [
+            {
+              "id": "PRRT_seed_1",
+              "isResolved": false,
+              "path": "src/notes/Thumbnail.tsx",
+              "line": 42,
+              "comments": {
+                "pageInfo": {
+                  "hasNextPage": false
+                },
+                "nodes": [
+                  {
+                    "id": "PRRC_seed_1",
+                    "author": {
+                      "login": "maya-test",
+                      "__typename": "User"
+                    },
+                    "body": "This should use the stored thumbnail, not the original file.",
+                    "createdAt": "2026-11-20T12:01:00Z",
+                    "url": "https://github.com/example--org/trip-notes/pull/7#discussion_r3001"
+                  },
+                  {
+                    "id": "PRRC_seed_2",
+                    "author": {
+                      "login": "sam-test",
+                      "__typename": "User"
+                    },
+                    "body": "Agreed, and the same in the list row.",
+                    "createdAt": "2026-11-20T12:10:00Z",
+                    "url": "https://github.com/example--org/trip-notes/pull/7#discussion_r3002"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "PRRT_seed_2",
+              "isResolved": false,
+              "path": "src/notes/NoteRow.tsx",
+              "line": null,
+              "comments": {
+                "pageInfo": {
+                  "hasNextPage": false
+                },
+                "nodes": [
+                  {
+                    "id": "PRRC_seed_3",
+                    "author": {
+                      "login": "maya-test",
+                      "__typename": "User"
+                    },
+                    "body": "This line moved in the last push, but the spacing was wrong there too.",
+                    "createdAt": "2026-11-20T12:15:00Z",
+                    "url": "https://github.com/example--org/trip-notes/pull/7#discussion_r3003"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

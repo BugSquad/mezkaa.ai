@@ -1,0 +1,7 @@
+> Task :composeApp:preBuild UP-TO-DATE
+e: file:///work/composeApp/src/commonMain/kotlin/Foo.kt:10:5 Unresolved reference: bar
+e: file:///work/composeApp/src/commonMain/kotlin/Foo.kt:12:9 Type mismatch
+
+> Task :composeApp:compileDebugKotlinAndroid FAILED
+
+FAILURE: Build failed with an exception.

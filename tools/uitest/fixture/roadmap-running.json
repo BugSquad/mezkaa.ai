@@ -1,0 +1,274 @@
+{
+  "roadmap": null,
+  "generation": {
+    "status": {
+      "state": "running"
+    },
+    "direction": "Make the app dependable offline first; sharing can wait.",
+    "lenses": [
+      "code",
+      "ui_ux",
+      "docs",
+      "security",
+      "quality"
+    ],
+    "rows": [
+      {
+        "stage": "study",
+        "component": "project",
+        "label": "Survey",
+        "engine": "claude",
+        "state": {
+          "state": "done",
+          "secs": 214
+        }
+      },
+      {
+        "stage": "study",
+        "component": "project",
+        "label": "Code improvements",
+        "engine": "claude",
+        "state": {
+          "state": "reused"
+        }
+      },
+      {
+        "stage": "study",
+        "component": "project",
+        "label": "UI/UX",
+        "engine": "claude",
+        "state": {
+          "state": "running"
+        }
+      },
+      {
+        "stage": "study",
+        "component": "project",
+        "label": "Documentation",
+        "engine": "claude",
+        "state": {
+          "state": "running"
+        }
+      },
+      {
+        "stage": "study",
+        "component": "project",
+        "label": "Security",
+        "engine": "claude",
+        "state": {
+          "state": "failed",
+          "reason": "The answer had no mezkaa-roadmap block."
+        }
+      },
+      {
+        "stage": "study",
+        "component": "project",
+        "label": "Code quality",
+        "engine": "claude",
+        "state": {
+          "state": "waiting"
+        }
+      },
+      {
+        "stage": "understanding",
+        "component": "",
+        "label": "Understanding",
+        "engine": "codex",
+        "state": {
+          "state": "waiting"
+        }
+      },
+      {
+        "stage": "research",
+        "component": "",
+        "label": "Rival research",
+        "engine": "claude",
+        "state": {
+          "state": "running"
+        }
+      },
+      {
+        "stage": "features",
+        "component": "",
+        "label": "Draft",
+        "engine": "codex",
+        "state": {
+          "state": "waiting"
+        }
+      }
+    ],
+    "understood": false,
+    "draft": null,
+    "challenge": null,
+    "challenge_failed": null,
+    "started_ms": 1795598400000,
+    "research": true
+  },
+  "studies": [
+    {
+      "component": "project",
+      "root": "/Users/tester/trip-notes",
+      "commit": "3f9a1c2e0b7d4a58c1e6f2b9d0a7c4e81b3f5a6d",
+      "survey": {
+        "summary": "Trip Notes is a mobile app for writing short notes during a trip. Notes belong to a trip, can carry one photo, and are saved on the device first and synced when the phone is online.",
+        "stack": "TypeScript, React Native, SQLite for local storage, a small REST backend for sync.",
+        "capabilities": [
+          {
+            "name": "Trips",
+            "what": "Create a trip with a name and a city and open it straight away.",
+            "paths": [
+              "src/trips/TripList.tsx",
+              "src/trips/createTrip.ts"
+            ]
+          },
+          {
+            "name": "Notes",
+            "what": "Write, edit and delete a note inside a trip.",
+            "paths": [
+              "src/notes/NoteEditor.tsx",
+              "src/notes/saveNote.ts"
+            ]
+          },
+          {
+            "name": "Offline sync",
+            "what": "Keep notes on the device and send them when a connection returns.",
+            "paths": [
+              "src/sync/offlineQueue.ts",
+              "src/sync/syncNotes.ts"
+            ]
+          },
+          {
+            "name": "Photos",
+            "what": "Attach one photo to a note and show it as a thumbnail.",
+            "paths": [
+              "src/photos/attachPhoto.ts"
+            ]
+          }
+        ],
+        "unfinished": [
+          {
+            "what": "Exporting a trip's notes: a stub screen exists but writes nothing.",
+            "paths": [
+              "src/export/exportTrip.ts"
+            ]
+          }
+        ],
+        "tests": "Jest tests cover the trip and note screens; the sync layer has none.",
+        "docs": "A README with install steps and a screen list; no description of the sync rules."
+      },
+      "survey_dropped": 0,
+      "lenses": {
+        "code": {
+          "state": "done",
+          "findings": [
+            {
+              "id": "code-1",
+              "lens": "code",
+              "component": "project",
+              "title": "Notes are saved by two different code paths",
+              "what": "The editor saves through src/notes/saveNote.ts, while the background sync writes notes through src/sync/syncNotes.ts with its own copy of the validation.",
+              "why": "A rule changed in one path is easy to forget in the other, which is how a note can end up saved without its trip.",
+              "paths": [
+                "src/notes/saveNote.ts",
+                "src/sync/syncNotes.ts"
+              ],
+              "effort": "M",
+              "weight": "medium"
+            },
+            {
+              "id": "code-2",
+              "lens": "code",
+              "component": "project",
+              "title": "The offline queue has no retry limit",
+              "what": "A note that fails to sync stays at the head of src/sync/offlineQueue.ts and is retried at every start, with nothing that gives up or tells the traveller.",
+              "why": "One bad note can hold every later note back.",
+              "paths": [
+                "src/sync/offlineQueue.ts"
+              ],
+              "effort": "S",
+              "weight": "high"
+            }
+          ],
+          "dropped": 0
+        },
+        "ui_ux": {
+          "state": "done",
+          "findings": [
+            {
+              "id": "ux-1",
+              "lens": "ui_ux",
+              "component": "project",
+              "title": "The trip list cannot be narrowed down",
+              "what": "src/trips/TripList.tsx shows every trip in one scrolling list, newest first, with no search and no tag.",
+              "why": "A traveller with forty trips scrolls to find last spring's weekend.",
+              "paths": [
+                "src/trips/TripList.tsx"
+              ],
+              "effort": "S",
+              "weight": "medium"
+            },
+            {
+              "id": "ux-2",
+              "lens": "ui_ux",
+              "component": "project",
+              "title": "A photo has no preview before it is attached",
+              "what": "src/photos/attachPhoto.ts attaches the picked photo at once; the thumbnail shows only afterwards.",
+              "why": "A wrong photo is noticed after it is saved.",
+              "paths": [
+                "src/photos/attachPhoto.ts",
+                "src/notes/NoteEditor.tsx"
+              ],
+              "effort": "S",
+              "weight": "low"
+            }
+          ],
+          "dropped": 0
+        },
+        "docs": {
+          "state": "done",
+          "findings": [
+            {
+              "id": "docs-1",
+              "lens": "docs",
+              "component": "project",
+              "title": "The README does not say how offline sync works",
+              "what": "README.md describes the install and the screens, not when a note leaves the device or what happens on a conflict.",
+              "why": "A new contributor has to read src/sync to learn the one rule travellers ask about most.",
+              "paths": [
+                "README.md",
+                "src/sync/syncNotes.ts"
+              ],
+              "effort": "S",
+              "weight": "low"
+            }
+          ],
+          "dropped": 0
+        },
+        "security": {
+          "state": "failed",
+          "reason": "The run ended at the 30-minute limit before its answer was complete."
+        },
+        "quality": {
+          "state": "done",
+          "findings": [
+            {
+              "id": "qual-1",
+              "lens": "quality",
+              "component": "project",
+              "title": "The note editor's tests do not cover a background save",
+              "what": "tests/NoteEditor.test.tsx covers typing and saving by hand, not a save that arrives while the traveller types.",
+              "why": "The cursor-jump bug could come back unseen.",
+              "paths": [
+                "tests/NoteEditor.test.tsx",
+                "src/notes/NoteEditor.tsx"
+              ],
+              "effort": "S",
+              "weight": "medium"
+            }
+          ],
+          "dropped": 0
+        }
+      }
+    }
+  ]
+}
