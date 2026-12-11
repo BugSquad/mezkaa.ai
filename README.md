@@ -98,3 +98,21 @@ tools/              dev signing and the UI-test scripts
 
 Per project, each component keeps a `.mezkaa/` folder with its config,
 tickets, features and worktrees.
+
+## License
+
+Mezkaa is licensed under the GNU Affero General Public License, version 3
+only (AGPL-3.0-only). See `LICENSE`, and `NOTICE` for the additional terms.
+
+Every copy and every work based on it must keep this line visible in its
+user interface and in its README:
+
+> Based on Mezkaa by BugSquad — https://github.com/BugSquad/mezkaa.ai
+
+The name "Mezkaa" and its logo are trademarks of BugSquad, and this license
+does not grant them. See `TRADEMARKS.md`.
+
+Contributions are accepted under the contributor license agreement: see
+`CONTRIBUTING.md` and `CLA.md`.
+
+The Mezkaa app in this repository is free. BugSquad may offer paid features separately.

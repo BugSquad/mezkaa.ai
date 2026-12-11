@@ -1,8 +1,9 @@
 [package]
 name = "mezkaa-app"
 version = "0.1.0"
-description = "A Tauri App"
-authors = ["you"]
+description = "Mezkaa: AI coding engines that turn approved tickets into reviewed PRs"
+authors = ["BugSquad"]
+license = "AGPL-3.0-only"
 edition = "2021"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html

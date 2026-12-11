@@ -1,0 +1,30 @@
+Mezkaa
+Copyright (C) 2026 BugSquad
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, version 3 of the License
+only.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+
+Additional terms under section 7 of the GNU AGPL version 3
+==========================================================
+
+(b) Attribution. Every copy of this program, modified or not, and every
+work based on it must keep the following line, unchanged and clearly
+visible, in its user interface (an About, Settings or equivalent screen
+shown to users) and in its README or main documentation:
+
+    Based on Mezkaa by BugSquad — https://github.com/BugSquad/mezkaa.ai
+
+(e) Trademarks. This license grants no right to use the name "Mezkaa",
+the Mezkaa logo or any other trademark of BugSquad; see TRADEMARKS.md.
+A modified version must not use them in its name or branding.

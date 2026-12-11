@@ -4,6 +4,7 @@ import { buttonText, type BriefRun } from "./briefProgress";
 import Settings from "../../views/Settings";
 import ComponentConfig from "../../views/ComponentConfig";
 import Integrations from "../../views/Integrations";
+import AboutSection from "../../views/AboutSection";
 
 interface SettingsScreenProps {
   part: SettingsPart;
@@ -65,6 +66,7 @@ export default function SettingsScreen(p: SettingsScreenProps) {
             />
             <h2 className="settings-screen-heading">Integrations</h2>
             <Integrations />
+            <AboutSection />
           </div>
         ) : p.configTarget ? (
           // Not a scroll box: the config keeps its own fixed header (with Save)
