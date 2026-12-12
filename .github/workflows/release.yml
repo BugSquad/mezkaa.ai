@@ -76,9 +76,18 @@ jobs:
           security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KC"
           security import "$P12" -k "$KC" -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
           rm -f "$P12"
+          # Apple's Developer ID G2 intermediate: without it the runner cannot complete the
+          # certificate's chain and codesign reports "no identity found". Pinned by its SHA-256.
+          CA="$RUNNER_TEMP/DeveloperIDG2CA.cer"
+          curl -fsSL --retry 3 -o "$CA" https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer
+          echo "f16cd3c54c7f83cea4bf1a3e6a0819c8aaa8e4a1528fd144715f350643d2df3a  $CA" | shasum -a 256 -c -
+          security import "$CA" -k "$KC"
+          rm -f "$CA"
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KC" >/dev/null
           # shellcheck disable=SC2046
           security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          # The valid signing identities codesign will see (the name shows as *** when it matches the secret).
+          security find-identity -v -p codesigning "$KC"
           echo "MEZKAA_KEYCHAIN=$KC" >> "$GITHUB_ENV"
 
       # Build only. The Tauri CLI signs with the keychain above, notarizes the app and signs the
