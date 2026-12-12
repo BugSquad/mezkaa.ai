@@ -249,6 +249,32 @@ pub fn child_path() -> String {
     }
 }
 
+/// The login shell's `PATH` first, then every inherited directory it lacks, in order.
+/// With no login `PATH`, the inherited one as it is.
+pub fn merged_path(login: Option<&str>, inherited: &str) -> String {
+    let Some(login) = login else { return inherited.to_string() };
+    let mut dirs: Vec<&str> = login.split(':').filter(|d| !d.is_empty()).collect();
+    for d in inherited.split(':').filter(|d| !d.is_empty()) {
+        if !dirs.contains(&d) {
+            dirs.push(d);
+        }
+    }
+    dirs.join(":")
+}
+
+/// Make Mezkaa's own `PATH` the user's login-shell `PATH` (plus what it inherited), so every
+/// child started by name finds the user's tools. An app opened from Finder inherits only
+/// `/usr/bin:/bin:/usr/sbin:/sbin`, where `claude` and `codex` are not, so a bare
+/// `Command::new("claude")` (as `engine::available_engines` runs) failed in the installed app
+/// though `tauri dev` found it. Called first in `run()`, before any thread starts.
+pub fn adopt_login_path() {
+    let inherited = std::env::var("PATH").unwrap_or_default();
+    let merged = merged_path(login_shell_path(), &inherited);
+    if !merged.is_empty() && merged != inherited {
+        std::env::set_var("PATH", merged);
+    }
+}
+
 /// The directories to search for a tool, in precedence order: what the user's
 /// shell would run first, then tool-specific fallbacks, then whatever this
 /// process inherited.
@@ -637,6 +663,27 @@ mod tests {
             std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755)).unwrap();
         }
         p
+    }
+
+    #[test]
+    fn merged_path_puts_the_login_path_first_and_keeps_the_rest() {
+        let finder = "/usr/bin:/bin:/usr/sbin:/sbin";
+        assert_eq!(
+            merged_path(Some("/Users/u/.local/bin:/opt/homebrew/bin:/usr/bin:/bin"), finder),
+            "/Users/u/.local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+        );
+        // A terminal's extra entries (npm's node_modules/.bin) stay, after the login PATH.
+        assert_eq!(merged_path(Some("/a:/b"), "/x/node_modules/.bin:/b::"), "/a:/b:/x/node_modules/.bin");
+        assert_eq!(merged_path(None, finder), finder);
+    }
+
+    #[test]
+    fn run_adopts_the_login_path_before_anything_else() {
+        let lib = include_str!("lib.rs");
+        let run = &lib[lib.find("pub fn run() {").unwrap()..];
+        let adopt = run.find("tools::adopt_login_path();").expect("run() adopts the login PATH");
+        assert!(adopt < run.find("tauri::generate_context!()").unwrap(), "first in run()");
+        assert_eq!(lib.matches("tools::adopt_login_path();").count(), 1);
     }
 
     #[test]

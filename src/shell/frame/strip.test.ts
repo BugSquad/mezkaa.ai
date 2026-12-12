@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { type RunView, type StripInput, allChips, runButton, detailLines, dotCounts, dotTitle, resumeAt, resumeLine, resumeText, startRefusedText, stepRereads, stripParts, tabDot } from "./strip";
+import { type RunView, type StripInput, allChips, runButton, detailLines, dotCounts, dotTitle, resumeAt, resumeLine, resumeText, startRefusedText, startingText, stepRereads, stripParts, tabDot } from "./strip";
 
 const base: StripInput = { runHere: false, mode: null, running: 0, queued: 0, step: null, nowMs: 100_000, ended: null, needs: 0, counts: { done: 0, total: 0 }, waiting: "", notice: "" };
 const run = (o: Partial<StripInput>) => stripParts({ ...base, ...o })[0].text;
@@ -158,5 +158,14 @@ describe("a resumed Start", () => {
     expect(stepRereads("running", false)).toBe(false);
     // Already asked during this Start: never again.
     expect(stepRereads("stopped", true)).toBe(false);
+  });
+});
+
+describe("startingText", () => {
+  it("says Starting… before the first step, then the step and its time", () => {
+    expect(startingText(null, 100_000)).toBe("Starting…");
+    const t = startingText({ label: "Planning", detail: "Codex", since: 100_000 - 12_000 }, 100_000);
+    expect(t.startsWith("Starting · Planning (Codex) · ")).toBe(true);
+    expect(t).toBe(run({ runHere: true, mode: "preparing", step: { label: "Planning", detail: "Codex", since: 100_000 - 12_000 } }));
   });
 });

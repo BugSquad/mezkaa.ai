@@ -122,25 +122,6 @@ export default function ChatScreen(p: ChatScreenProps) {
           <SaveCard key={`${p.openChatId}:${p.idea.card.name}:${p.idea.card.checks.join("\n")}`} card={p.idea.card} testFolder={p.idea.test_folder ?? null} onSave={p.onSaveIdea} onNotYet={p.onNotYet} />
         )}
         {p.notice && <div className="alert chat-notice" role="alert">{p.notice}</div>}
-        {shortcuts.show && (
-          <div className="chat-shortcuts">
-            <button
-              type="button"
-              className="ghost"
-              title={p.idea?.paused ? "Pick up the brainstorm where you left off" : "Start brainstorming a new project"}
-              disabled={!shortcuts.start}
-              onClick={() => p.onSend("$project-start")}
-            >
-              $project-start
-            </button>
-            <button type="button" className="ghost" title="Leave idea mode and keep your progress" disabled={!shortcuts.pause} onClick={() => p.onSend("$project-pause")}>
-              $project-pause
-            </button>
-            <button type="button" className="ghost" title="Finish the brainstorm and save the project" disabled={!shortcuts.end} onClick={() => p.onSend("$project-end")}>
-              $project-end
-            </button>
-          </div>
-        )}
         <Composer
           chatKey={p.openChatId}
           draft={p.draft}
@@ -148,6 +129,25 @@ export default function ChatScreen(p: ChatScreenProps) {
           onDraft={p.onDraft}
           onSend={p.onSend}
           onStop={p.onStop}
+          above={shortcuts.show ? (
+              <div className="chat-shortcuts">
+                <button
+                  type="button"
+                  className="ghost"
+                  title={p.idea?.paused ? "Pick up the brainstorm where you left off" : "Start brainstorming a new project"}
+                  disabled={!shortcuts.start}
+                  onClick={() => p.onSend("$project-start")}
+                >
+                  $project-start
+                </button>
+                <button type="button" className="ghost" title="Leave idea mode and keep your progress" disabled={!shortcuts.pause} onClick={() => p.onSend("$project-pause")}>
+                  $project-pause
+                </button>
+                <button type="button" className="ghost" title="Finish the brainstorm and save the project" disabled={!shortcuts.end} onClick={() => p.onSend("$project-end")}>
+                  $project-end
+                </button>
+              </div>
+          ) : null}
         />
       </section>
     </div>

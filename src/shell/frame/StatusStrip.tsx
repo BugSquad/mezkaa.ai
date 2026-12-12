@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import type { TabId } from "./tabs";
 import { runButton, type Chip, type StripPart } from "./strip";
 import ActivityIcon from "./ActivityIcon";
+import UpdatePill from "../../update/UpdatePill";
 import "./frame.css";
 
 interface Props {
@@ -20,6 +21,8 @@ interface Props {
   detail: string[] | null;
   /** What the run here is doing (the snapshot's `activity`); null shows no icon. */
   activity?: string | null;
+  /** A downloaded update is waiting: the "Update ready" pill shows at the right end and opens it. */
+  onUpdate?: (() => void) | null;
 }
 
 export default function StatusStrip(p: Props) {
@@ -70,6 +73,11 @@ export default function StatusStrip(p: Props) {
             ))
           )}
         </div>
+        {p.onUpdate && (
+          <div className="strip-right">
+            <UpdatePill onClick={p.onUpdate} />
+          </div>
+        )}
       </div>
     );
   }
@@ -95,6 +103,7 @@ export default function StatusStrip(p: Props) {
         ))}
       </div>
       <div className="strip-right">
+        {p.onUpdate && <UpdatePill onClick={p.onUpdate} />}
         <ActivityIcon activity={p.activity} />
         <button
           className={btn.stop ? "strip-btn stop" : "strip-btn"}

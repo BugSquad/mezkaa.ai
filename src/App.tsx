@@ -46,6 +46,17 @@ import Sidebar from "./shell/frame/Sidebar";
 import ProjectTabs from "./shell/frame/ProjectTabs";
 import StatusStrip from "./shell/frame/StatusStrip";
 import BusyLine from "./shell/frame/BusyLine";
+import {
+  NO_UPDATE,
+  installErrorText,
+  onBlockedChange,
+  onInstallResult,
+  onInstallStart,
+  onReady,
+  restartBlocked,
+  type UpdateReady,
+  type UpdateState,
+} from "./update/update";
 import { applySnapshot } from "./shell/frame/busy";
 import StartRefused from "./shell/frame/StartRefused";
 import SettingsScreen from "./shell/frame/SettingsScreen";
@@ -54,7 +65,7 @@ import { useChat } from "./chat/useChat";
 import { answerKey, badgeFor, chosenRow, detailRow, firstChoice, linesFor, mergeNotices, needKeyFor, needsCounts, dismissable, rowKey, rowsFor, unreadIds, type AnswerKind, type ButtonId, type NoticeRow } from "./notices/notices";
 import { activate, cycle, hideTab, moveTab, openTab, prune, revealTab, tabAtShortcut, type TabId, type TabsState } from "./shell/frame/tabs";
 import { carryOver, effectiveComponent, effectiveNav, effectiveSettingsPart, navDisabledReason, type Nav, type SettingsPart, type TimelineTab } from "./shell/frame/nav";
-import { allChips, detailLines, dotCounts, dotTitle, resumeAt, resumeLine, stepRereads, stripParts, tabDot, type Dot, type ResumeAt, type RunView } from "./shell/frame/strip";
+import { allChips, detailLines, dotCounts, dotTitle, resumeAt, resumeLine, startingText, stepRereads, stripParts, tabDot, type Dot, type ResumeAt, type RunView } from "./shell/frame/strip";
 import { meterRows } from "./shell/frame/meters";
 import { isTypingTarget, matchShortcut } from "./shell/frame/shortcuts";
 import { agentsShown, carriedValues, defaultFrame, frameFromCarry, frameKeys, navToSave, oldActiveId, planLaunch, replayTarget, type Frame, type KeyRead } from "./shell/frame/launch";
@@ -686,6 +697,30 @@ function App() {
     void un.then(() => invoke<BusySnapshot>("busy_list").then(take).catch(() => {}));
     return () => { void un.then((f) => f()); };
   }, []);
+
+  // A downloaded update: the list on mount, then every `update-ready`. One state for the ready update, the
+  // install error and the install under way; a failed install keeps the update and shows why.
+  const [update, setUpdate] = useState<UpdateState>(NO_UPDATE);
+  useEffect(() => {
+    const un = listen<UpdateReady>("update-ready", (e) => setUpdate((s) => onReady(s, e.payload)));
+    void un.then(() => invoke<UpdateReady | null>("update_status").then((u) => { if (u) setUpdate((s) => onReady(s, u)); }).catch(() => {}));
+    return () => { void un.then((f) => f()); };
+  }, []);
+  const installUpdate = () => {
+    setUpdate(onInstallStart);
+    invoke("update_install").then(
+      () => setUpdate((s) => onInstallResult(s, { ok: true })),
+      (e) => setUpdate((s) => onInstallResult(s, { ok: false, error: installErrorText(e) })),
+    );
+  };
+  // Why Restart waits now; when the work ends, a shown error (often that very wait) is stale and goes.
+  const updateBlocked = restartBlocked(busy?.jobs ?? [], orch?.mode ?? null);
+  const updateBlockedRef = useRef(updateBlocked);
+  useEffect(() => {
+    const was = updateBlockedRef.current;
+    updateBlockedRef.current = updateBlocked;
+    setUpdate((s) => onBlockedChange(s, was, updateBlocked));
+  }, [updateBlocked]);
 
   // The core says a project's feedback changed (a check, a Send, a round's end): the Pull requests screen reloads.
   // A Send writes a ticket and a dropped round frees one, so the Board, the notices and "X of Y done" follow too.
@@ -1457,6 +1492,7 @@ function App() {
             part={effectiveSettingsPart(settingsPart, tabs.active)}
             projectAvailable={tabs.active !== "all"}
             onPart={setSettingsPart}
+            update={{ ...update, blocked: updateBlocked, onInstall: installUpdate }}
             project={groupDetail}
             projectName={activeGroupId != null ? groupNames[activeGroupId] ?? groupDetail?.summary.name ?? null : null}
             configTarget={configTarget}
@@ -1517,6 +1553,7 @@ function App() {
           onStop={() => void stopAutopilot()}
           detail={stripDetail}
           activity={runHere && sessionActive(modeHere) ? orch?.activity : null}
+          onUpdate={update.ready ? () => { setSettingsPart("mezkaa"); changeNav("settings"); } : null}
         />
         <BusyLine jobs={busy?.jobs ?? []} />
         {resumeHere && <div className="strip-resume" role="status">{resumeHere}</div>}
@@ -1612,6 +1649,7 @@ function App() {
           onClose={() => setModal(null)}
           onPlay={(ids) => play(activeGroupId, ids)}
           errors={startErrors}
+          progress={playing ? startingText(startStep, nowMs) : null}
         />
       )}
 

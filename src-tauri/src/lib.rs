@@ -107,6 +107,8 @@ mod trello;
 #[allow(dead_code)]
 mod ui_driver;
 mod uitest;
+mod update_gate;
+mod updater;
 
 use config::ProjectConfig;
 use db::Db;
@@ -641,6 +643,7 @@ struct EngineHealthCache {
 /// Real API calls → runs off the main thread; caches the result in app_state.
 #[tauri::command]
 async fn probe_engine_auth(app: tauri::AppHandle) -> Result<EngineHealthCache, String> {
+    crate::update_gate::refuse()?;
     let busy_guard = busy(&app, busy::BusyKind::SignIn, None);
     tauri::async_runtime::spawn_blocking(move || {
         let _busy = busy_guard;
@@ -2531,6 +2534,35 @@ fn preparing_guard<'a>(state: &'a OrchState, awake: &'a awake::Awake) -> OnDrop<
 /// under the `OrchState` lock.
 fn mode_is_active(state: &OrchState) -> bool {
     state.0.lock().unwrap_or_else(|p| p.into_inner()).mode != "stopped"
+}
+
+/// What runs now, for the update gate (`update_gate::Gate::close`).
+fn activity_now(app: &tauri::AppHandle) -> update_gate::Activity {
+    activity_of(
+        &app.state::<std::sync::Arc<busy::Busy>>(),
+        &app.state::<OrchState>(),
+        &app.state::<runtime::RunRegistry>(),
+        &app.state::<roadmap_run::Registry>(),
+        &app.state::<chat_turn::ChatRuns>(),
+    )
+}
+
+/// [`activity_now`] on the given state. It takes no lock itself: each read
+/// takes its own lock and lets it go before the next, so no two are ever held
+/// at once and no lock order is involved.
+fn activity_of(
+    busy: &busy::Busy,
+    orch: &OrchState,
+    runs: &runtime::RunRegistry,
+    roadmap: &roadmap_run::Registry,
+    chats: &chat_turn::ChatRuns,
+) -> update_gate::Activity {
+    let busy_jobs = busy.snapshot().jobs.len();
+    let session_active = mode_is_active(orch);
+    let build_runs = runs.count();
+    let roadmap_job = roadmap.running().is_some();
+    let chat_turns = chats.count();
+    update_gate::Activity { busy_jobs, session_active, build_runs, roadmap_job, chat_turns }
 }
 
 /// Whether the `keep_awake` setting is on: only a stored `"0"` is off.
@@ -7107,6 +7139,8 @@ fn roadmap_approve_all(group_id: i64, app: tauri::AppHandle) -> Result<Vec<Resul
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Before any thread starts: an app opened from Finder has a bare PATH (`tools::adopt_login_path`).
+    tools::adopt_login_path();
     let context = tauri::generate_context!();
     // A build carrying the driver (the UI test copy, the demo copy) never opens
     // the real app's data: it runs only under its own identifier (`.uitest`,
@@ -7126,6 +7160,9 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
+        // The update check and install (`updater.rs`); the window gets no permission for
+        // the plugin's own commands, only `update_status` and `update_install`.
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             // Open the registry DB in the app-data dir. If that fails (rare:
             // unwritable data dir), fall back to an in-memory DB so the app
@@ -7209,6 +7246,10 @@ pub fn run() {
                     &|| false,
                 )
             });
+            // The update check, 10 s after launch and then daily, on a thread of its own;
+            // none in a test build, and in a debug build only with `MEZKAA_UPDATE_FEED`.
+            app.manage(updater::Updater::default());
+            updater::spawn_checker(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -7338,7 +7379,9 @@ pub fn run() {
             roadmap_delete_ticket,
             roadmap_approve,
             roadmap_approve_all,
-            roadmap_writing_dismiss
+            roadmap_writing_dismiss,
+            updater::update_status,
+            updater::update_install
         ])
         .build(context)
         .expect("error while building tauri application")
@@ -7387,6 +7430,49 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
+    /// The update gate's reader sees each kind of work, and an idle app as idle.
+    #[test]
+    fn activity_of_reads_each_kind_of_work() {
+        use super::{activity_of, busy, chat_turn, roadmap_run, runtime, update_gate, OrchState};
+        let tracker = std::sync::Arc::new(busy::Busy::new(Box::new(|_| {})));
+        let orch = OrchState::default();
+        let runs = runtime::RunRegistry::new();
+        let roadmap = roadmap_run::Registry::default();
+        let chats = chat_turn::ChatRuns::default();
+        let read = || activity_of(&tracker, &orch, &runs, &roadmap, &chats);
+        assert_eq!(read(), update_gate::Activity::default());
+        assert_eq!(update_gate::waiting_reason(&read()), None);
+
+        let guard = tracker.start(busy::BusyKind::Chat, "t".into());
+        orch.0.lock().unwrap().mode = "running".into();
+        runs.reserve("s.md").unwrap();
+        roadmap.claim(7, "Tidepool").unwrap();
+        chats.begin(3, 9).unwrap();
+        assert_eq!(
+            read(),
+            update_gate::Activity { busy_jobs: 1, session_active: true, build_runs: 1, roadmap_job: true, chat_turns: 1 }
+        );
+
+        drop(guard);
+        orch.0.lock().unwrap().mode = "stopped".into();
+        chats.end(3);
+        roadmap.release(7);
+        assert_eq!(read(), update_gate::Activity { build_runs: 1, ..Default::default() });
+    }
+
+    /// `activity_of` takes no lock itself and holds no guard across a read, so it
+    /// never holds two locks at once (lock order: `Awake`, `OrchState`, `Db`).
+    #[test]
+    fn activity_of_holds_no_two_locks_at_once() {
+        let src = include_str!("lib.rs");
+        let f = &src[src.find("fn activity_of(").unwrap()..];
+        let f = &f[..f.find("\n}\n").unwrap()];
+        assert!(!f.contains(".lock("), "activity_of locks by itself:\n{f}");
+        for read in ["busy.snapshot().jobs.len()", "mode_is_active(orch)", "runs.count()", "roadmap.running().is_some()", "chats.count()"] {
+            assert!(f.contains(&format!("= {read};")), "{read} is not its own statement:\n{f}");
+        }
+    }
+
     #[test]
     fn dismissed_needs_are_dropped_and_a_parked_one_never() {
         let mk = |id: &str, kind: &str, key: Option<&str>| attention::NeedsYouItem {

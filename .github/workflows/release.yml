@@ -1,0 +1,174 @@
+name: Release
+
+# Builds, signs and notarizes Mezkaa for Apple Silicon. Nothing reaches a GitHub Release
+# until the dmg is notarized and verified (build only, then notarize, verify, then upload a draft).
+# Runs only on a v* tag push or by hand. No test suite here: run the green bar locally before tagging.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+
+env:
+  TARGET: aarch64-apple-darwin
+  REPO: BugSquad/mezkaa.ai
+
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check the version against the tag
+        if: github.event_name != 'workflow_dispatch'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: python3 tools/release/versions.py check "$TAG"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install JS dependencies
+        run: npm ci
+
+      - name: Write the App Store Connect key
+        env:
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+        run: |
+          set -eu
+          umask 077
+          printf '%s' "$APPLE_API_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
+          echo "APPLE_API_KEY_PATH=$RUNNER_TEMP/AuthKey.p8" >> "$GITHUB_ENV"
+
+      # Our own keychain, so the identity is still there when notarize-dmg.sh may sign the dmg.
+      # `security` takes the keychain password in argv (-p / -k); that is its standard pattern.
+      - name: Import the signing certificate into a keychain
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+        run: |
+          set -eu
+          umask 077
+          KC="$RUNNER_TEMP/mezkaa-release.keychain-db"
+          P12="$RUNNER_TEMP/cert.p12"
+          printf '%s' "$APPLE_CERTIFICATE" | base64 --decode > "$P12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KC"
+          security import "$P12" -k "$KC" -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          rm -f "$P12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KC" >/dev/null
+          # shellcheck disable=SC2046
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          echo "MEZKAA_KEYCHAIN=$KC" >> "$GITHUB_ENV"
+
+      # Build only. The Tauri CLI signs with the keychain above, notarizes the app and signs the
+      # updater archive. APPLE_CERTIFICATE is left out so the CLI makes no keychain of its own.
+      - name: Build, sign and notarize the app
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npm run tauri build -- --target "$TARGET" --config src-tauri/tauri.release.conf.json
+
+      - name: Locate the artifacts
+        run: |
+          set -eu
+          VERSION="$(node -p 'require("./src-tauri/tauri.conf.json").version')"
+          BUNDLE="$PWD/src-tauri/target/$TARGET/release/bundle"
+          DMG="$BUNDLE/dmg/Mezkaa_${VERSION}_aarch64.dmg"
+          [ -d "$BUNDLE/macos/Mezkaa.app" ] || { echo "app not found" >&2; exit 1; }
+          [ -f "$DMG" ] || { echo "dmg not found: $DMG" >&2; exit 1; }
+          [ -f "$BUNDLE/macos/Mezkaa.app.tar.gz" ] || { echo "updater archive not found" >&2; exit 1; }
+          [ -f "$BUNDLE/macos/Mezkaa.app.tar.gz.sig" ] || { echo "updater signature not found" >&2; exit 1; }
+          {
+            echo "VERSION=$VERSION"
+            echo "BUNDLE=$BUNDLE"
+            echo "DMG=$DMG"
+            echo "TARBALL=$BUNDLE/macos/Mezkaa.app.tar.gz"
+          } >> "$GITHUB_ENV"
+
+      # The updater archive must be signed by the key the app trusts (tauri.conf.json's
+      # plugins.updater.pubkey), or no installed Mezkaa would accept the update.
+      - name: Check the updater key against the app's public key
+        run: |
+          set -eu
+          node -p 'require("./src-tauri/tauri.conf.json").plugins.updater.pubkey' > "$RUNNER_TEMP/updater.key.pub"
+          python3 tools/release/versions.py sig-key-check --sig-file "$TARBALL.sig" --pubkey-file "$RUNNER_TEMP/updater.key.pub"
+
+      - name: Notarize and staple the dmg
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          # APPLE_API_KEY_PATH comes from the earlier step through GITHUB_ENV
+        run: |
+          set -eu
+          if xcrun stapler validate "$DMG" >/dev/null 2>&1; then
+            echo "the dmg is already stapled; skipping notarization"
+          else
+            tools/release/notarize-dmg.sh "$DMG"
+          fi
+
+      - name: Verify the app and the dmg
+        run: tools/release/verify.sh "$BUNDLE/macos/Mezkaa.app" "$DMG"
+
+      - name: Upload a draft release
+        if: github.event_name != 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -eu
+          WORK="$(mktemp -d)"
+          SIG="$TARBALL.sig"
+          printf 'Release notes to come.\n' > "$WORK/notes.txt"
+          python3 tools/release/versions.py latest-json --version "$VERSION" --notes-file "$WORK/notes.txt" \
+            --sig-file "$SIG" --url "https://github.com/$REPO/releases/download/$TAG/Mezkaa.app.tar.gz" > "$WORK/latest.json"
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            IS_DRAFT="$(gh release view "$TAG" --repo "$REPO" --json isDraft -q .isDraft)"
+            [ "$IS_DRAFT" = "true" ] || { echo "release $TAG is already published; refusing to overwrite its assets" >&2; exit 1; }
+            gh release upload "$TAG" "$DMG" "$TARBALL" "$SIG" "$WORK/latest.json" --repo "$REPO" --clobber
+          else
+            gh release create "$TAG" "$DMG" "$TARBALL" "$SIG" "$WORK/latest.json" \
+              --repo "$REPO" --draft --target "$SHA" --title "Mezkaa $TAG" --notes-file "$WORK/notes.txt"
+          fi
+
+      - name: Keep the dmg and the updater archive as an artifact
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mezkaa-build
+          path: |
+            ${{ env.DMG }}
+            ${{ env.TARBALL }}
+            ${{ env.TARBALL }}.sig
+          retention-days: 3
+
+      - name: Remove the key, certificate and keychain
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/AuthKey.p8" "$RUNNER_TEMP/cert.p12" "$RUNNER_TEMP/updater.key.pub"
+          if [ -n "${MEZKAA_KEYCHAIN:-}" ]; then security delete-keychain "$MEZKAA_KEYCHAIN" || true; fi

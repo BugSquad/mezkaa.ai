@@ -423,6 +423,12 @@ impl RunRegistry {
             .unwrap_or(false)
     }
 
+    /// The runs reserved now, for the update gate (`activity_now` in `lib.rs`). A
+    /// poisoned lock reads its inner value: the gate must see a run, not miss it.
+    pub fn count(&self) -> usize {
+        self.inner.lock().unwrap_or_else(|p| p.into_inner()).runs.len()
+    }
+
     /// Record the worktree location for a reserved run (for exit-time cleanup).
     pub fn set_paths(&self, run_id: &str, component_root: &str, worktree: &str) {
         if let Ok(mut g) = self.inner.lock() {

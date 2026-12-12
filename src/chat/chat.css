@@ -124,8 +124,8 @@
 .chat-composer-box { display: flex; align-items: flex-end; gap: 8px; }
 .chat-composer textarea { flex: 1; min-width: 0; resize: none; max-height: 120px; overflow-y: auto; padding: 8px 10px; background: var(--well); border: 1px solid var(--glass-line); border-radius: var(--r-input); color: var(--text); font: inherit; font-size: 14px; line-height: 1.45; }
 .chat-composer textarea:focus { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
-/* The shortcut pills start at the composer panel's left edge (its 10px inset). */
-.chat-shortcuts { flex: none; display: flex; gap: 8px; padding: 6px 10px 0; }
+/* The shortcut pills: a row inside the composer panel, above the text field, on its left edge. */
+.chat-shortcuts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .chat-shortcuts button { font-size: 12px; padding: 3px 10px; }
 .chat-composer-over { margin-top: 4px; font-size: 12px; color: var(--danger); }
 

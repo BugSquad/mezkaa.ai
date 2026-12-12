@@ -2016,6 +2016,10 @@ fn spawn_stream_core(
     set_env: &[(&str, &str)],
     mut on_raw: Option<&mut dyn FnMut(&str)>,
 ) -> (RunExit, String) {
+    // While an update installs no engine child starts (`update_gate`).
+    if let Err(e) = crate::update_gate::refuse() {
+        return (RunExit::SpawnFailed(e), String::new());
+    }
     let RunLimits { timeout, stall } = limits;
     // The one place a claude child starts: keep the user's personal setup out.
     // Exactly `claude`, so stand-in programs in tests get their argv unchanged.
@@ -3047,6 +3051,21 @@ pub fn estimate_usd_all(usage: &RunUsage) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// While an update installs no engine child starts: the refusal is the
+    /// first thing `spawn_stream_core` does, ending the run as `SpawnFailed`
+    /// (ruling R2: a source test, since no test closes the app's gate).
+    #[test]
+    fn spawn_refused_while_updating() {
+        let src = include_str!("engine.rs").split("\nmod tests").next().unwrap();
+        let at = src.find("fn spawn_stream_core(").expect("spawn_stream_core");
+        let rest = &src[at..];
+        let body = &rest[rest.find("{\n").expect("a body") + 2..];
+        let mut lines = body.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with("//"));
+        assert_eq!(lines.next(), Some("if let Err(e) = crate::update_gate::refuse() {"));
+        assert_eq!(lines.next(), Some("return (RunExit::SpawnFailed(e), String::new());"));
+        assert_eq!(lines.next(), Some("}"));
+    }
 
     /// A stand-in `agy` in its own temp folder: a shell script running `body`.
     fn stand_in_agy(tag: &str, body: &str) -> PathBuf {

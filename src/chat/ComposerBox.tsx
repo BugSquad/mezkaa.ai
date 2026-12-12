@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
 import { canSend, overLimit, sendKey } from "./composer";
 
 export default function Composer({
@@ -8,6 +8,7 @@ export default function Composer({
   onDraft,
   onSend,
   onStop,
+  above,
 }: {
   chatKey: number | null;
   draft: string;
@@ -15,6 +16,8 @@ export default function Composer({
   onDraft(text: string): void;
   onSend(text: string): void;
   onStop(): void;
+  /** A row inside the composer panel, above the text field (the `$project` shortcuts). */
+  above?: ReactNode;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
 
@@ -36,6 +39,7 @@ export default function Composer({
 
   return (
     <div className="chat-composer">
+      {above}
       <div className="chat-composer-box">
         <textarea
           ref={ref}

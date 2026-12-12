@@ -31,6 +31,11 @@ ureq = { version = "2", features = ["json"] }
 keyring = "2"
 roxmltree = "0.20"
 tauri-plugin-notification = "~2.4"
+# The update check and install (`updater.rs`). 2.12 is the newest that resolves
+# without moving the pinned `time` 0.3.51.
+tauri-plugin-updater = "~2.12"
+# Comparing a found update's version with the one ready (`updater::newer`).
+semver = "1"
 # The embedded WebDriver driver of the UI test copy (`/verify-ui`) and the demo
 # copy (screenshots); only the `webdriver` feature turns it on.
 tauri-plugin-webdriver = { version = "=0.2.3", optional = true }

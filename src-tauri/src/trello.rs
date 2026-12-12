@@ -742,6 +742,8 @@ pub fn trello_import(
     enhance: bool,
     app: tauri::AppHandle,
 ) -> Result<ImportStarted, String> {
+    // No import starts while an update installs, with or without enhance.
+    crate::update_gate::refuse()?;
     // The Intake engine runs only when enhancing; a UI test copy refuses that.
     if enhance {
         crate::uitest::refuse_run()?;

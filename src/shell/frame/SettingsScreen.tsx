@@ -4,7 +4,7 @@ import { buttonText, type BriefRun } from "./briefProgress";
 import Settings from "../../views/Settings";
 import ComponentConfig from "../../views/ComponentConfig";
 import Integrations from "../../views/Integrations";
-import AboutSection from "../../views/AboutSection";
+import AboutSection, { type AboutUpdate } from "../../views/AboutSection";
 
 interface SettingsScreenProps {
   part: SettingsPart;
@@ -23,6 +23,7 @@ interface SettingsScreenProps {
   briefRun: BriefRun | null;
   onRemoveProject: () => void;
   removeBlocked: string | null;
+  update: AboutUpdate;
 }
 
 function lastSegment(path: string): string {
@@ -66,7 +67,7 @@ export default function SettingsScreen(p: SettingsScreenProps) {
             />
             <h2 className="settings-screen-heading">Integrations</h2>
             <Integrations />
-            <AboutSection />
+            <AboutSection update={p.update} />
           </div>
         ) : p.configTarget ? (
           // Not a scroll box: the config keeps its own fixed header (with Save)

@@ -12,6 +12,8 @@ interface Props {
   onPlay: (storyIds: string[]) => Promise<boolean>;
   /** Lines from the last failed start, shown inside the modal. */
   errors: string[];
+  /** While the Start runs: its current step (`startingText`), shown in the footer. */
+  progress: string | null;
 }
 
 /** Same playable rule as Rust's `is_playable`: a story that parsed and whose
@@ -27,7 +29,7 @@ function isListed(s: Story): boolean {
   return st === "ready" || st === "" || st === "in_progress" || st === "blocked";
 }
 
-export default function GuidedPlayModal({ projectName, componentPaths, onClose, onPlay, errors }: Props) {
+export default function GuidedPlayModal({ projectName, componentPaths, onClose, onPlay, errors, progress }: Props) {
   const [stories, setStories] = useState<Story[] | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
@@ -123,9 +125,20 @@ export default function GuidedPlayModal({ projectName, componentPaths, onClose, 
           )}
         </div>
         <div className="modal-foot" style={{ justifyContent: "space-between" }}>
-          <span className="muted" style={{ margin: 0 }}>Mezkaa groups these into branches and PRs itself.</span>
+          {busy ? (
+            <span className="muted" role="status" style={{ margin: 0, display: "flex", flexDirection: "column", gap: 4 }}>
+              <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <span className="strip-spinner" aria-hidden="true" />
+                {progress ?? "Starting…"}
+              </span>
+              {/* Closing only unmounts the picker: the Start goes on in App's `play`. */}
+              <span>You can close this window now.</span>
+            </span>
+          ) : (
+            <span className="muted" style={{ margin: 0 }}>Mezkaa groups these into branches and PRs itself.</span>
+          )}
           <button className="primary" disabled={picked.size === 0 || busy} onClick={play}>
-            ▶ Play these {picked.size}
+            {busy ? "Starting…" : `▶ Play these ${picked.size}`}
           </button>
         </div>
       </div>

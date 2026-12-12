@@ -39,12 +39,15 @@ export function runButton(run: "idle" | "starting" | "running" | "stopping", blo
   return { label: "▶ Run", title: blocked ?? "Play: start all ready tickets", stop: false, disabled: blocked !== null };
 }
 
+/** A Start in flight: its current step and how long that step has run, or "Starting…" before the first step. */
+export function startingText(step: StripInput["step"], nowMs: number): string {
+  if (!step) return "Starting…";
+  const detail = step.detail ? ` (${step.detail})` : "";
+  return `Starting · ${step.label}${detail} · ${elapsedText(step.since, nowMs)}`;
+}
+
 function activeText(i: Pick<StripInput, "mode" | "running" | "queued" | "step" | "nowMs">): string {
-  if (i.mode === "preparing") {
-    if (!i.step) return "Starting…";
-    const detail = i.step.detail ? ` (${i.step.detail})` : "";
-    return `Starting · ${i.step.label}${detail} · ${elapsedText(i.step.since, i.nowMs)}`;
-  }
+  if (i.mode === "preparing") return startingText(i.step, i.nowMs);
   if (i.mode === "halting") return i.running > 0 ? `Stopping · ${i.running} still working` : "Stopping · finishing up";
   const bits = [i.running > 0 ? `${i.running} working` : "", i.queued > 0 ? `${i.queued} queued` : ""].filter(Boolean);
   return bits.length ? bits.join(" · ") : "Running";

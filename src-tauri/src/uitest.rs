@@ -76,8 +76,16 @@ pub(crate) fn expected_suffix() -> &'static str {
     suffix_for(cfg!(feature = "uitest"), cfg!(feature = "webdriver")).unwrap_or("")
 }
 
-/// Ok in a normal build; Err(RUN_REFUSED) in a `uitest` build.
+/// True in a build that carries the driver (the UI test copy, the demo copy):
+/// the updater never checks there (`updater::feed_choice`).
+pub(crate) const fn has_driver() -> bool {
+    cfg!(feature = "webdriver")
+}
+
+/// Ok in a normal build; Err(RUN_REFUSED) in a `uitest` build. While an update
+/// installs, Err(`update_gate::UPDATING_REFUSED`) in every build.
 pub(crate) fn refuse_run() -> Result<(), String> {
+    crate::update_gate::refuse()?;
     if cfg!(feature = "uitest") {
         Err(RUN_REFUSED.to_string())
     } else {
@@ -88,8 +96,10 @@ pub(crate) fn refuse_run() -> Result<(), String> {
 pub(crate) const INSTALL_REFUSED: &str = "Installing tools is switched off in the UI test copy.";
 
 /// Ok in a normal build; Err(INSTALL_REFUSED) in a `uitest` build, so a test
-/// run never installs software on the user's machine.
+/// run never installs software on the user's machine. While an update installs,
+/// Err(`update_gate::UPDATING_REFUSED`) in every build.
 pub(crate) fn refuse_install() -> Result<(), String> {
+    crate::update_gate::refuse()?;
     if cfg!(feature = "uitest") {
         Err(INSTALL_REFUSED.to_string())
     } else {
@@ -333,6 +343,13 @@ mod tests {
             assert!(body.contains("feature = \"uitest\""), "fn {name} reads uitest");
             assert!(!body.contains("webdriver"), "fn {name} reads webdriver");
         }
+    }
+
+    /// The updater's "test build" is this build's driver flag (`uitest` implies `webdriver`).
+    #[test]
+    fn has_driver_follows_the_webdriver_feature() {
+        assert_eq!(has_driver(), cfg!(feature = "webdriver"));
+        assert!(include_str!("updater.rs").contains("crate::uitest::has_driver(),"));
     }
 
     /// `webdriver` gates only the driver and its identifier check: in `lib.rs`
@@ -899,6 +916,40 @@ mod tests {
         body.lines().map(str::trim).find(|l| !l.is_empty() && !l.starts_with("//")).unwrap_or("")
     }
 
+    /// While an update installs, every entry that asks `refuse_run` is refused
+    /// first, in every build (ruling R2: a source test, since no test closes the
+    /// app's gate). `every_engine_run_entry_refuses_first` pins who asks it.
+    #[test]
+    fn refuse_run_refuses_while_updating() {
+        let body = body_of(include_str!("uitest.rs"), "refuse_run");
+        assert_eq!(first_statement(body), "crate::update_gate::refuse()?;");
+        let gate = crate::update_gate::Gate::new();
+        let closed = gate.close(crate::update_gate::Activity::default, std::time::Duration::ZERO).unwrap();
+        assert_eq!(gate.refuse(), Err(crate::update_gate::UPDATING_REFUSED.to_string()));
+        drop(closed);
+    }
+
+    /// While an update installs, a tool install is refused first, in every build, the
+    /// same way `refuse_run` is (ruling R2: a source test; no test closes the app's gate).
+    #[test]
+    fn refuse_install_refuses_while_updating() {
+        let body = body_of(include_str!("uitest.rs"), "refuse_install");
+        assert_eq!(first_statement(body), "crate::update_gate::refuse()?;");
+        assert_eq!(first_statement(body_of(include_str!("lib.rs"), "install_tool")), "crate::uitest::refuse_install()?;");
+    }
+
+    /// The two entries that skip `refuse_run` while an update installs: the Trello import
+    /// (it starts no engine without enhance, but writes tickets on a busy job the restart
+    /// would cut) and the Settings sign-in test (it starts every engine's probe). Each asks
+    /// the gate before anything else.
+    #[test]
+    fn the_import_and_the_sign_in_test_refuse_while_updating() {
+        let trello = include_str!("trello.rs");
+        assert_eq!(first_statement(body_of(trello, "trello_import")), "crate::update_gate::refuse()?;");
+        let lib = include_str!("lib.rs");
+        assert_eq!(first_statement(body_of(lib, "probe_engine_auth")), "crate::update_gate::refuse()?;");
+    }
+
     /// `engine_models` spawns `agy models`, so the UI test copy answers an empty list first.
     #[test]
     fn engine_models_spawns_nothing_in_the_test_copy() {
@@ -946,14 +997,14 @@ mod tests {
             "crate::uitest::refuse_run().map_err(pr_summary_run::RunError::Quit)?;",
             "AppSummary::run"
         );
-        // The Trello import runs an engine only when it enhances cards.
+        // The Trello import runs an engine only when it enhances cards. The update gate
+        // comes first (`the_import_and_the_sign_in_test_refuse_while_updating`).
         let trello = include_str!("trello.rs");
-        assert_eq!(
-            first_statement(body_of(trello, "trello_import")),
-            "if enhance {",
-            "trello_import refuses an enhancing import first"
-        );
         let body = body_of(trello, "trello_import");
+        let gate = "crate::update_gate::refuse()?;";
+        assert_eq!(first_statement(body), gate);
+        let body = &body[body.find(gate).unwrap() + gate.len()..];
+        assert_eq!(first_statement(body), "if enhance {", "trello_import refuses an enhancing import first");
         let after = &body[body.find("if enhance {").unwrap() + "if enhance {".len()..];
         assert_eq!(first_statement(after), "crate::uitest::refuse_run()?;");
     }

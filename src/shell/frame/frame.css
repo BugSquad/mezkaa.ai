@@ -261,3 +261,15 @@
 @media (prefers-reduced-motion: reduce) {
   .busy-seg { animation: none; left: 0; width: 100%; opacity: 0.5; }
 }
+
+/* ── Update pill: overlays the strip's bottom edge at its left end, takes no space ── */
+/* In the strip's right end, before the run buttons. */
+.update-pill {
+  flex: none; padding: 0 10px; border-radius: var(--r-pill);
+  font-size: 12px; line-height: 18px; white-space: nowrap; cursor: pointer;
+  color: var(--text); background: var(--modal-fill);
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.update-pill:hover { background: color-mix(in srgb, var(--accent) 18%, var(--modal-fill)); }
+/* Release notes: plain text, line breaks kept. */
+.update-notes { white-space: pre-wrap; }

@@ -270,6 +270,11 @@ fn then_tell<'a>(emit: impl FnOnce(ChatEvent) + 'a, end: &'a EndOnce, ended: End
 pub struct ChatRuns(Mutex<HashMap<i64, TurnSlot>>);
 
 impl ChatRuns {
+    /// The turns in flight, for the update gate (`activity_now` in `lib.rs`).
+    pub fn count(&self) -> usize {
+        lock(&self.0).len()
+    }
+
     pub fn begin(&self, chat_id: i64, message_id: i64) -> Result<(), String> {
         let mut g = lock(&self.0);
         if g.contains_key(&chat_id) {
@@ -1946,6 +1951,8 @@ pub fn send(app: &tauri::AppHandle, chat_id: i64, text: &str) -> Result<ChatSent
 /// turn; `$project-end` in an active session stores the user's row and hands
 /// over to [`idea_end_requested`].
 pub fn send_from(app: &tauri::AppHandle, chat_id: i64, text: &str, origin: Origin) -> Result<ChatSent, String> {
+    // While an update installs no turn starts, from the app or the phone (`update_gate`).
+    crate::update_gate::refuse()?;
     let (outside, hook) = match origin {
         Origin::App => (false, None),
         Origin::Outside(h) => (true, Some(h)),
@@ -2398,6 +2405,19 @@ pub fn undo(app: &tauri::AppHandle, message_id: i64, index: usize) -> Result<Mes
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// While an update installs no chat turn starts, from the app or the phone:
+    /// `send_from` refuses before it reads the chat or stores anything (ruling
+    /// R2: a source test, since no test closes the app's gate).
+    #[test]
+    fn send_from_refuses_while_updating() {
+        let src = include_str!("chat_turn.rs").split("\nmod tests").next().unwrap();
+        let f = &src[src.find("pub fn send_from(").expect("send_from")..];
+        let f = &f[..f.find("\n}\n").unwrap()];
+        let refuse = f.find("crate::update_gate::refuse()?;").expect("send_from asks the update gate");
+        assert!(refuse < f.find("mohawer_for(").unwrap(), "the gate comes before mohawer_for");
+        assert!(refuse < f.find("add_message(").unwrap(), "the gate comes before anything is stored");
+    }
 
     fn rm_root(tag: &str) -> PathBuf {
         use std::sync::atomic::{AtomicUsize, Ordering};
