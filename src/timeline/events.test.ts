@@ -19,6 +19,21 @@ function row(over: Partial<Row>): Row {
 const bare = (kind: string, story: string | null = "S-1", detail: unknown = null): TimelineEvent =>
   ({ ts_ms: 1000, kind, story, engine: "claude", detail } as unknown as TimelineEvent);
 
+describe("rowsOf plugins line", () => {
+  it("turns the plugin list into a count with the names as title", () => {
+    const [r] = rowsOf([ev("preflight", { reason: "ℹ plugins: superpowers, codex, figma" })], "r1");
+    expect(r.text).toBe("ℹ 3 Claude plugins");
+    expect(r.title).toBe("superpowers, codex, figma");
+    const [one] = rowsOf([ev("preflight", { reason: "ℹ plugins: figma" })], "r1");
+    expect(one.text).toBe("ℹ 1 Claude plugin");
+  });
+  it("leaves other pre-flight lines alone", () => {
+    const [r] = rowsOf([ev("preflight", { reason: "ℹ Roles: a, b" })], "r1");
+    expect(r.text).toBe("ℹ Roles: a, b");
+    expect(r.title).toBeUndefined();
+  });
+});
+
 describe("rowsOf", () => {
   it("reads a null or non-object detail as empty instead of throwing", () => {
     const kinds = ["session_end", "recovery", "dispatch", "start_step", "pr_opened", "incident", "agent_error", "halt", "engine_paced"];
@@ -172,5 +187,13 @@ describe("reloadsOnProgress", () => {
       expect(r.show).toEqual(["prs"]);
     }
     expect(rowsOf([ev("feedback_sent", {}, "S-1")], "r1")[0].text).toBe("Feedback sent");
+  });
+});
+
+describe("terminal plugins line", () => {
+  it("prints a count with no names", async () => {
+    const { renderJudgeLine } = await import("../shell/judgeLines");
+    expect(renderJudgeLine({ kind: "preflight", reason: "ℹ plugins: superpowers, codex" } as never)).toBe("ℹ 2 Claude plugins");
+    expect(renderJudgeLine({ kind: "preflight", reason: "ℹ Roles: a, b" } as never)).toBe("ℹ Roles: a, b");
   });
 });

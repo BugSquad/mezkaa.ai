@@ -992,10 +992,22 @@ fn project_scope(app: &tauri::AppHandle, gid: i64, name: String, paths: &[String
         let (id, events) = newest_session(first)?;
         last_end_line(&id, &events)
     });
+    let mut saved = crate::pulls::load_saved(paths);
+    saved.sort_by(|a, b| b.modified_ms.cmp(&a.modified_ms));
+    let prs = saved
+        .into_iter()
+        .map(|s| crate::chat_prompt::PrLine {
+            title: s.record.title,
+            url: s.record.url,
+            base: s.record.base,
+            draft: s.record.incomplete,
+        })
+        .collect();
     ProjectState {
         name,
         components,
         stories,
+        prs,
         run: run_line(&mode, run_group, gid, &running_ids),
         needs_you,
         last_end,

@@ -11,7 +11,7 @@ type: ui                      # ui | feature | bug | refactor | chore | api
 component: ""                 # target sub-repo/module (declared; if omitted, Mezkaa infers it)
 platform: ""                  # android | ios | mobile | web | desktop | backend
 priority: P2                  # P0 (now) | P1 | P2 | P3
-status: ready                 # ready (authored) → in_progress → in_review → done | blocked
+status: ready                 # backlog | ready (authored) → in_progress → in_review → done | blocked
 estimate: M                   # S | M | L   (optional)
 depends_on: []                # list of story ids that must finish first, e.g. [STORY-002]
 labels: []                    # free-form tags, e.g. [destinations, pagination]

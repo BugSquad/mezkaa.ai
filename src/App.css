@@ -797,6 +797,7 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
   background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 .kanban-card { user-select: none; -webkit-user-select: none; }
+.kanban-card.split { opacity: 0.55; }
 /* While a card is dragged, its own place is a faint outline and a copy follows the pointer. */
 .kanban-card.dragging { opacity: 0.35; border-style: dashed; }
 /* The ghost lives on <body>, off the glow: an opaque backing under the card's own fill or tint. */

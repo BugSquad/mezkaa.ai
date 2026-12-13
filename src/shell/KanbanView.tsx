@@ -9,6 +9,7 @@ import { parkHead } from "../shell/runScreen";
 import { useCardDrag } from "./useCardDrag";
 import { useColumnDrag } from "./useColumnDrag";
 import { applyOrder, moveColumn } from "./columnOrder";
+import { isSplitParent, splitNote, splitPhases } from "./splitParent";
 
 interface Props {
   activeGroupDetail: ProjectGroupDetail | null;
@@ -256,11 +257,13 @@ export default function KanbanView({ activeGroupDetail, activeComponentPath, onN
                   const needsHuman = (s.status ?? "").trim() === "needs_human";
                   // Only a card in an In progress column shows a phrase.
                   const phrase = col.state === "in_progress" ? phrases?.[s.id] : undefined;
-                  const runnable = col.state === "ready" || col.state === "in_progress";
+                  const split = isSplitParent(s);
+                  const note = split ? splitNote(splitPhases(s.id, stories)) : null;
+                  const runnable = !split && (col.state === "ready" || col.state === "in_progress");
                   return (
                     <div
                       key={s.file}
-                      className={`kanban-card ${s.file === selectedFile ? "active" : ""} ${drag.dragKey === s.file ? "dragging" : ""}`}
+                      className={`kanban-card ${s.file === selectedFile ? "active" : ""} ${drag.dragKey === s.file ? "dragging" : ""} ${split ? "split" : ""}`}
                       data-card-key={s.file}
                       onPointerDown={(e) => drag.onPress(e, s.file, canMove(s))}
                       onClick={() => { if (!drag.clickSuppressed()) setSelectedFile(s.file); }}
@@ -279,6 +282,7 @@ export default function KanbanView({ activeGroupDetail, activeComponentPath, onN
                         )}
                       </div>
                       <div className="kanban-card-title">{s.title || "(untitled)"}</div>
+                      {note && <div className="muted">{note}</div>}
                       {phrase && <div className="card-phrase">{phrase}</div>}
                       <div>
                         {(s.component ?? []).map((c) => (

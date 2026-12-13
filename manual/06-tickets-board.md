@@ -54,7 +54,7 @@ Mezkaa's own checks decide that a ticket is done, whatever the checklist says. T
 | `id` | The ticket's id, such as `TIDE-13`. Never reuse one. |
 | `title` | The card's title. Short and in the imperative. |
 | `status` | Where the ticket stands. `backlog` keeps it out of runs and `ready` approves it. A run writes the others itself. |
-| `priority` | `high`, `medium` or `low`. Higher priority runs sooner. Any other value counts as `medium`, so the template's `P0` to `P3` make no difference to the order. |
+| `priority` | `high`, `medium` or `low`. Priority orders runs: `P0` first, then `P1`, `P2` and `P3`. `high` counts as `P1`, `medium` as `P2` and `low` as `P3`. No priority counts as `P2`. |
 | `depends_on` | A list of ticket ids that must finish first, such as `[TIDE-12]`. See [Runs](07-runs.md#what-a-run-does). |
 | `component` | Which component's code the ticket changes. |
 | `feature` | The feature, and so the branch and pull request, the ticket belongs to. When it is empty, Mezkaa uses a label or the ticket's own key. |
@@ -113,7 +113,7 @@ Drag a card to another column. You can also click the card and pick a column in 
 
 ### Approve a ticket
 
-A ticket is approved when it is in **Ready**. Nothing runs before that. Mezkaa's template writes `status: ready`, so a ticket you make with **+ New Story** starts in **Ready**. To hold it back while you write it, move it to **Backlog** first.
+A ticket is approved when it is in **Ready**. Nothing runs before that. A ticket you make with **+ New Story** starts in **Backlog**. Move it to **Ready** when it is written.
 
 ## Create a ticket
 
@@ -124,7 +124,7 @@ A ticket is approved when it is in **Ready**. Nothing runs before that. Mezkaa's
 
 ![The New Story dialog](images/06-tickets-board-new-story.png)
 
-Mezkaa writes the file `.mezkaa/stories/TIDE-24.md` from the template, with the title `New Story`, and shows it in Finder. The card appears in **Ready**. Open the file in your editor, replace the title, and write the requirements. Then click **↻ Refresh**. You can also ask Mohawer to write or edit a ticket in [Chat](10-chat-mohawer.md).
+Mezkaa writes the file `.mezkaa/stories/TIDE-24.md` from the template, with the title `New Story`, and shows it in Finder. The card appears in **Backlog**. Open the file in your editor, replace the title, and write the requirements. Then move the card to **Ready**. Click **↻ Refresh** first if it is not there yet. You can also ask Mohawer to write or edit a ticket in [Chat](10-chat-mohawer.md).
 
 ## The ticket's panel
 

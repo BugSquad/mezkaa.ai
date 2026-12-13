@@ -110,7 +110,7 @@ export default function SaveCard({ card, testFolder, onSave, onNotYet }: { card:
               {testFolder === null && <button type="button" className="link" disabled={working} onClick={() => void chooseParent()}>Change folder</button>}
             </>
           )}
-          {testFolder === null && <button type="button" disabled={working || name.trim() === ""} onClick={() => void useExisting()}>Use a folder I already have</button>}
+          {testFolder === null && <button type="button" className="link" disabled={working || name.trim() === ""} onClick={() => void useExisting()}>Use a folder I already have</button>}
           <button type="button" className="ghost" disabled={working} onClick={onNotYet}>Not yet</button>
           {saving && <span className="field-hint" role="status">Saving…</span>}
         </div>

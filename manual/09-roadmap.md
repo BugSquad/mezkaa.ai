@@ -12,7 +12,7 @@ Click **Roadmap** in the sidebar, with the project's tab selected. A project wit
 
 ![The Roadmap before the first generation](images/09-roadmap-empty.png)
 
-1. In **Direction (optional)**, say what to focus on, for example `focus on cleanup features, no iCloud`. At most 2,000 characters.
+1. In **Direction (optional)**, say what to focus on, for example `Focus on the command-line tool; keep the web app as it is.`. At most 2,000 characters.
 2. Under **Lenses**, tick what to study. There are six: **Code improvements**, **UI/UX**, **Documentation**, **Security**, **Performance** and **Code quality**. All start ticked. Tick at least one.
 3. Under **Rivals**, leave **Research rivals on the web** ticked to have Bahes look up apps like yours. It sends your product description to a web search, and the line under the box says so. The box is off when Bahes is not Claude, Codex or Antigravity.
 4. Click **Generate roadmap**.

@@ -392,7 +392,9 @@ pub fn scaffold_story(dir: &str, id: &str, key: &str, in_use: &[String], retired
     // occurrence, leaving example ids/quotes in the guiding comments untouched.
     let contents = STORY_TEMPLATE
         .replacen("STORY-000", id, 1)
-        .replacen("title: \"\"", "title: \"New Story\"", 1);
+        .replacen("title: \"\"", "title: \"New Story\"", 1)
+        // A new ticket starts in Backlog; the template itself stays `ready`.
+        .replacen("status: ready", "status: backlog", 1);
     fs::write(&file, contents).map_err(|e| format!("cannot write story: {e}"))?;
     Ok(file.to_string_lossy().to_string())
 }
@@ -1291,8 +1293,19 @@ mod scaffold_tests {
         assert!(out.ends_with("TIDE-7.md"), "path was {out}");
         let body = std::fs::read_to_string(&out).unwrap();
         assert!(body.contains("id: TIDE-7"));
-        assert!(body.contains("status: ready"));
+        assert!(body.contains("status: backlog"));
         assert!(body.starts_with("---"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn scaffold_starts_a_new_story_in_backlog() {
+        let dir = tmp("backlog");
+        let out = scaffold_story(&dir.to_string_lossy(), "TIDE-3", "TIDE", &[], 0).unwrap();
+        let parsed = parse_story_file(Path::new(&out)).unwrap();
+        assert_eq!(parsed.frontmatter.status.as_deref(), Some("backlog"));
+        assert_eq!(parsed.frontmatter.id, "TIDE-3");
+        assert_eq!(parsed.frontmatter.title, "New Story");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

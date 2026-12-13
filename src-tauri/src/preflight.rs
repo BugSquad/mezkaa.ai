@@ -258,7 +258,7 @@ pub fn agy_fence_lines(roles: &crate::orchestrator::Roles, fence: &Result<(), St
     };
     let why = why.strip_prefix("refusing to run agy: ").unwrap_or(why).trim_end_matches('.');
     vec![format!(
-        "Antigravity cannot be {named}: {why}. Check again under Settings → Engine sign-in, or give these roles another engine in Settings → Engine roles."
+        "Antigravity cannot be {named}: {why}. Check again under Settings → General → Antigravity, or give these roles another engine in Settings → Engine roles."
     )]
 }
 
@@ -266,7 +266,7 @@ pub fn agy_fence_lines(roles: &crate::orchestrator::Roles, fence: &Result<(), St
 /// R28): `why` is the fence's refusal.
 pub fn agy_left_out_line(why: &str) -> String {
     let why = why.strip_prefix("refusing to run agy: ").unwrap_or(why).trim_end_matches('.');
-    format!("Antigravity was left out of this run: {why}. Check again under Settings → Engine sign-in to use it.")
+    format!("Antigravity was left out of this run: {why}. Check again under Settings → General → Antigravity to use it.")
 }
 
 /// The warning when the user's own global Antigravity hooks exist under `home` (a
@@ -659,7 +659,7 @@ mod tests {
         let lines = agy_fence_lines(&roles, &failed);
         assert_eq!(
             lines,
-            vec!["Antigravity cannot be the Munazir or an Implementer: Antigravity 1.5.27 failed Mezkaa's safety check: worker run: it reached the network. Check again under Settings → Engine sign-in, or give these roles another engine in Settings → Engine roles.".to_string()]
+            vec!["Antigravity cannot be the Munazir or an Implementer: Antigravity 1.5.27 failed Mezkaa's safety check: worker run: it reached the network. Check again under Settings → General → Antigravity, or give these roles another engine in Settings → Engine roles.".to_string()]
         );
         // Never passed (before the check could run) blocks the same way.
         let never: Result<(), String> = Err("refusing to run agy: Antigravity's safety check has not run yet".into());

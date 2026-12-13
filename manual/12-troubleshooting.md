@@ -24,7 +24,7 @@ A run does not start, or an engine shows `Every engine needs a login` in Notific
 
 Mezkaa leaves a signed-out engine out of the default choice for a role.
 
-Antigravity has one more check. Mezkaa tests that it keeps to its rules for each version, and refuses to run it while the test has failed or has not run. Open **Settings** > **General** > **Antigravity** and click **Check again** (the first time, **Run safety check**). It can take several minutes. See [Settings — General](04-settings-general.md#antigravity). A refusal may tell you to look under **Engine sign-in**. The button is in the **Antigravity** section.
+Antigravity has one more check. Mezkaa tests that it keeps to its rules for each version, and refuses to run it while the test has failed or has not run. Open **Settings** > **General** > **Antigravity** and click **Check again** (the first time, **Run safety check**). It can take several minutes. See [Settings — General](04-settings-general.md#antigravity). A refusal says to look under **Settings** > **General** > **Antigravity** and click **Check again**.
 
 ## A start is refused
 

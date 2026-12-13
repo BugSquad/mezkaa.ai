@@ -899,7 +899,7 @@ async fn init_component_brief(
         let signed_in: Vec<String> = ok.into_iter().map(|p| p.engine).collect();
         if signed_in.is_empty() {
             return Err(format!(
-                "cannot start brief — no engine the Engine roles name is signed in: {}. Sign in under Settings → Engine sign-in (or change Engine roles), then retry.",
+                "cannot start brief — no engine the Engine roles name is signed in: {}. Sign in under Settings → General → Engine sign-in (or change Engine roles), then retry.",
                 dead.join("; ")
             ));
         }
@@ -3553,7 +3553,7 @@ fn start_orchestration_blocking(
     };
     if engines.is_empty() {
         return Err(format!(
-            "none of the engines the Engine roles name ({}) is signed in — sign in under Settings → Engine sign-in, or change Settings → Engine roles",
+            "none of the engines the Engine roles name ({}) is signed in — sign in under Settings → General → Engine sign-in, or change Settings → Engine roles",
             candidates.join(", ")
         ));
     }

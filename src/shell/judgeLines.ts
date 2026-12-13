@@ -6,6 +6,15 @@ export function limitName(reason?: string | null): string {
   return reason === "budget" ? "cost limit (no longer used)" : reason === "wall_clock" ? "time limit" : (reason ?? "limit");
 }
 
+/** `ℹ plugins: a, b` becomes a count; the names go to the hover title. */
+export function pluginsLine(text: string): { text: string; title: string } | null {
+  const m = text.match(/^ℹ plugins: (.+)$/);
+  if (!m) return null;
+  const names = m[1].split(",").map((n) => n.trim()).filter((n) => n !== "");
+  if (names.length === 0) return null;
+  return { text: `ℹ ${names.length} Claude plugin${names.length === 1 ? "" : "s"}`, title: names.join(", ") };
+}
+
 // Renders one judge-progress event into a decision-log line (the Agents tab's
 // Main Terminal and the Events tab).
 export function renderJudgeLine(p: JudgeEvent): string | null {
@@ -38,7 +47,7 @@ export function renderJudgeLine(p: JudgeEvent): string | null {
       : `⎇ PR for ${p.feature} (${p.reason}): ${p.url}`;
     case "pr_skipped": return `⎇ PR for ${p.feature} skipped: ${p.reason}`;
     case "pr_failed": return `⎇ PR for ${p.feature} FAILED: ${p.reason}`;
-    case "preflight": return p.reason ?? null;
+    case "preflight": return p.reason != null ? (pluginsLine(p.reason)?.text ?? p.reason) : null;
     case "outcome": return `${p.story} ✗ ${p.role ?? "run"} by ${p.engine}: ${p.reason}`;
     case "recovery": return `${p.story} ↻ ${p.reason}`;
     case "waiting": return `${p.story} ⏳ ${p.reason}`;

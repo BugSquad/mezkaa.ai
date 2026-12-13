@@ -18,17 +18,22 @@ export default function TranscriptTerminal({ lines }: Props) {
     const fit = new FitAddon();
     term.loadAddon(fit);
     term.open(hostRef.current);
-    fit.fit();
+    const host = hostRef.current;
+    // Fit only at a real size: xterm measures 0 or 1 columns in a hidden or zero-size host.
+    const fitNow = () => {
+      if (host.clientWidth === 0 || host.clientHeight === 0) return;
+      try { fit.fit(); } catch { /* not laid out */ }
+    };
+    fitNow();
     termRef.current = term;
     fitRef.current = fit;
-    // Refit on any host size change — window resize, sidebar drag, AND the
-    // 0×0 → visible transition when the Terminal view is shown again after a
-    // switch to Kanban (the view is hidden with display:none, not unmounted).
-    // Without refitting on show, a re-shown terminal keeps a stale fit and can
-    // render blank until the next resize.
-    const ro = new ResizeObserver(() => { try { fit.fit(); } catch { /* not laid out */ } });
-    ro.observe(hostRef.current);
-    return () => { ro.disconnect(); term.dispose(); termRef.current = null; };
+    // Refit on any host size change, including the 0×0 → visible transition when the
+    // Agents view is shown again (it is hidden with CSS, not unmounted). Also once after
+    // the first frame, in case the host had no size at mount.
+    const ro = new ResizeObserver(fitNow);
+    ro.observe(host);
+    const raf = requestAnimationFrame(fitNow);
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); term.dispose(); termRef.current = null; };
   }, []);
 
   useEffect(() => {

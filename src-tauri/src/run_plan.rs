@@ -362,7 +362,7 @@ but you must not change anything.\n\n## Ready stories\n",
             l.id,
             s.frontmatter.title,
             l.components.join(", "),
-            s.frontmatter.priority.as_deref().unwrap_or("medium"),
+            s.frontmatter.priority.as_deref().unwrap_or("P2"),
             if l.depends_on.is_empty() { "(none)".to_string() } else { l.depends_on.join(", ") },
         ));
         for (i, c) in ctx.criteria.get(&l.id).map(|v| v.as_slice()).unwrap_or(&[]).iter().enumerate() {

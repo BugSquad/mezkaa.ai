@@ -133,7 +133,7 @@ export default function TimelineEvents({ groupId, runHere, view, onView, onOpenT
           {heading && <div className="tl-day">{heading}</div>}
           <div className="decision-line">
             <span className="decision-time">{r.ts_ms !== null ? hhmm(r.ts_ms) : ""}</span>
-            <span className="decision-text">
+            <span className="decision-text" title={r.title}>
               {prefix ? (
                 <>
                   <button className="tl-link" title={`Show only ${prefix}`} onClick={() => set({ ticket: prefix })}>{prefix}</button>

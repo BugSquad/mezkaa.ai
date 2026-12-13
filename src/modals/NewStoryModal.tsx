@@ -52,6 +52,7 @@ export default function NewStoryModal({ groupId, componentPath, onClose, onCreat
             <span>Story ID</span>
             <input className="path-input" value={id} onChange={(e) => setId(e.target.value)} />
           </label>
+          <div className="field-hint">It starts in Backlog; move it to Ready when it's written.</div>
         </div>
         <div className="modal-foot">
           <button className="primary" onClick={create} disabled={busy || !id.trim()}>

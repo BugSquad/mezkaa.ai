@@ -590,12 +590,16 @@ pub fn give_shots(loops: &mut [StoryLoop], by_ticket: &HashMap<String, Vec<Feedb
     }
 }
 
-/// Map a frontmatter priority label to a sort rank (lower = sooner).
+/// Map a frontmatter priority label to a sort rank 0-3 (lower = sooner).
+/// `P0`-`P3` give 0-3; the older words map `high` to 1, `medium` to 2 and
+/// `low` to 3. Missing or unknown labels rank 2. Case and spaces are ignored.
 pub fn priority_rank(label: &Option<String>) -> u8 {
     match label.as_deref().map(|s| s.trim().to_lowercase()).as_deref() {
-        Some("high") => 0,
-        Some("low") => 2,
-        _ => 1, // medium / missing / unknown
+        Some("p0") => 0,
+        Some("p1") | Some("high") => 1,
+        Some("p2") | Some("medium") => 2,
+        Some("p3") | Some("low") => 3,
+        _ => 2, // missing / unknown
     }
 }
 
@@ -6421,6 +6425,7 @@ pub fn tick(
                 if let Some(snap) = snap {
                     let mut ev = JudgeEvent::kind("fix");
                     ev.story = Some(story);
+                    ev.engine = Some(author.clone());
                     ev.iter = Some(snap.iter);
                     emit(ev);
                     *inflight_by_engine.entry(author.clone()).or_insert(0) += 1;
@@ -7850,6 +7855,24 @@ mod tests {
     }
 
     #[test]
+    fn priority_rank_reads_p0_to_p3_and_the_old_words() {
+        let r = |s: &str| priority_rank(&Some(s.to_string()));
+        assert_eq!([r("P0"), r("P1"), r("P2"), r("P3")], [0, 1, 2, 3]);
+        assert_eq!([r(" p0 "), r("p3")], [0, 3]);
+        assert_eq!([r("High"), r("medium"), r("LOW")], [1, 2, 3]);
+        assert_eq!([r("urgent"), r("")], [2, 2]);
+        assert_eq!(priority_rank(&None), 2);
+    }
+
+    #[test]
+    fn the_fix_event_carries_its_engine() {
+        let src = include_str!("orchestrator.rs");
+        let at = src.find("JudgeEvent::kind(\"fix\")").expect("fix event");
+        let block = &src[at..at + 300];
+        assert!(block.contains("ev.engine = Some(author.clone());"), "fix event sets its engine: {block}");
+    }
+
+    #[test]
     fn story_loop_from_parsed_maps_fields_and_priority() {
         let dir = std::env::temp_dir().join(format!("mezkaa_orch_sl_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -7861,7 +7884,7 @@ mod tests {
         assert_eq!(sl.id, "S1");
         assert_eq!(sl.components, vec!["cmp"]);
         assert_eq!(sl.depends_on, vec!["S0"]);
-        assert_eq!(sl.priority, 0, "High → rank 0");
+        assert_eq!(sl.priority, 1, "High → rank 1");
         assert_eq!(sl.order, 3);
         assert_eq!(sl.phase, Phase::Ready);
         assert_eq!(sl.prior_status, "ready");

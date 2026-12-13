@@ -1,5 +1,5 @@
 // Pure rules of the Timeline's Events tab: rows, filters, run labels. No React.
-import { detailOf, renderTimelineLine, limitName } from "../shell/judgeLines";
+import { detailOf, renderTimelineLine, limitName, pluginsLine } from "../shell/judgeLines";
 import { isDecisionEvent } from "../shell/runScreen";
 import type { RunInfo, TimelineEvent } from "../types";
 
@@ -19,6 +19,8 @@ export interface Row {
   report: string | null;
   url: string | null;
   show: ShowFilter[];
+  /** Hover text for the row's text, when the row shortens something. */
+  title?: string;
 }
 
 const PROBLEM_KINDS = [
@@ -57,6 +59,8 @@ export function rowsOf(events: TimelineEvent[], runId: string): Row[] {
       text = renderTimelineLine(e);
     }
     if (text == null) return;
+    const plug = e.kind === "preflight" && typeof d.reason === "string" ? pluginsLine(d.reason) : null;
+    if (plug) text = plug.text;
     rows.push({
       key: `${runId}:${i}`,
       ts_ms,
@@ -66,6 +70,7 @@ export function rowsOf(events: TimelineEvent[], runId: string): Row[] {
       report: typeof d.path === "string" ? d.path : null,
       url: e.kind === "pr_opened" && typeof d.url === "string" ? d.url : null,
       show: showsOf(e),
+      ...(plug ? { title: plug.title } : {}),
     });
   });
   return rows;

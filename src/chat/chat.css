@@ -18,7 +18,7 @@
 .chat-rich blockquote { border-left: 3px solid var(--glass-line); padding-left: 0.8em; color: var(--text-3); }
 .chat-rich hr { border: 0; border-top: 1px solid var(--glass-line); margin: 1em 0; }
 .chat-rich :not(pre) > code { background: var(--well); border: 1px solid var(--glass-line); border-radius: 4px; padding: 0.05em 0.35em; font-size: 0.9em; }
-.chat-table-wrap { overflow-x: auto; margin: 0.6em 0; }
+.chat-table-wrap { max-width: 100%; overflow-x: auto; margin: 0.6em 0; }
 .chat-rich table { border-collapse: collapse; font-size: 13px; }
 .chat-rich th, .chat-rich td { border: 1px solid var(--glass-line); padding: 4px 10px; text-align: left; white-space: nowrap; }
 .chat-rich th { background: var(--glass-panel); }
@@ -163,6 +163,7 @@ button.idea-stop { cursor: pointer; }
 .chat-note { max-width: 75%; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; font-size: 13px; color: var(--text-3); padding: 6px 12px; white-space: pre-wrap; }
 .idea-card button.link { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font: inherit; font-size: 0.85rem; text-decoration: underline; text-decoration-color: var(--link-line); text-underline-offset: 2px; }
 .idea-card button.link:hover { text-decoration-color: currentColor; }
+.idea-card button.link:disabled { opacity: 0.5; cursor: default; }
 
 /* The head's text starts where the conversation's bubbles do (20px). */
 .chat-head { padding: 8px 20px; font-weight: 600; font-size: 0.9rem; border-bottom: 1px solid var(--glass-line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -446,7 +446,7 @@ mod tests {
         assert!(s.blocking.is_empty(), "{:?}", s.blocking);
         assert_eq!(
             s.left_out.as_deref(),
-            Some("Antigravity was left out of this run: Antigravity 1.5.27 failed Mezkaa's safety check: worker run: it reached the network. Check again under Settings → Engine sign-in to use it.")
+            Some("Antigravity was left out of this run: Antigravity 1.5.27 failed Mezkaa's safety check: worker run: it reached the network. Check again under Settings → General → Antigravity to use it.")
         );
         // A Munazir filled by default (the first engine other than the Orchestrator) is a pool too.
         let s = resolve_for_start(&EngineRoles::default(), &OrchestratorSettings::default(), &v(&["claude", "agy"]), &mut fence_of(Err(FENCE_FAILED), &asked));

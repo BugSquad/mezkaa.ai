@@ -53,7 +53,7 @@ export default function GeneratePanel({ direction: initial, again, blocked, bahe
           className="path-input rm-prose"
           rows={3}
           maxLength={DIRECTION_MAX}
-          placeholder="For example: focus on cleanup features, no iCloud"
+          placeholder="e.g. Focus on the command-line tool; keep the web app as it is."
           value={direction}
           onChange={(e) => setDirection(e.currentTarget.value)}
         />

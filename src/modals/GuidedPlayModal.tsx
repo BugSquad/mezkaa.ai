@@ -138,7 +138,7 @@ export default function GuidedPlayModal({ projectName, componentPaths, onClose, 
             <span className="muted" style={{ margin: 0 }}>Mezkaa groups these into branches and PRs itself.</span>
           )}
           <button className="primary" disabled={picked.size === 0 || busy} onClick={play}>
-            {busy ? "Starting…" : `▶ Play these ${picked.size}`}
+            {busy ? "Starting…" : picked.size === 0 ? "▶ Play" : `▶ Play these ${picked.size}`}
           </button>
         </div>
       </div>
