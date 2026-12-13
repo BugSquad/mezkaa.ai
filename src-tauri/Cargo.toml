@@ -1,6 +1,6 @@
 [package]
 name = "mezkaa-app"
-version = "0.1.0"
+version = "0.1.1"
 description = "Mezkaa: AI coding engines that turn approved tickets into reviewed PRs"
 authors = ["BugSquad"]
 license = "AGPL-3.0-only"
